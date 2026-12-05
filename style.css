@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v6.02): 1개·2개 버튼 모달(알림 및 글 영구 삭제 등 확인창)의 액션 버튼 중앙 정렬 적용, 3개 버튼 모달(저장 확인)의 기존 좌측 정렬 및 세 번째 버튼 분리 여백 유지, 최신 BOM 동기화
-[BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.02)
+- style.css (v6.03): '수정 정보 저장' 버튼(.btn-meta-apply) 비활성화(:disabled) 시 회색 톤 및 금지 커서 스타일 적용, 호버 효과(:hover:not(:disabled)) 분리 및 최신 BOM 동기화
+[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.05) / core.css(v1.2) / style.css(v6.03)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v6.02";
+  --v-style-css: "v6.03";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #f8fafc;
@@ -755,10 +755,18 @@ header.mac-window-header {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
-.btn-meta-apply:hover {
+.btn-meta-apply:hover:not(:disabled) {
   background: #0369a1;
+}
+
+.btn-meta-apply:disabled {
+  background: #94a3b8;
+  color: #ffffff;
+  opacity: 0.75;
+  cursor: not-allowed;
 }
 
 .btn-meta-delete {
