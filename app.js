@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.09): 7개 집필 창 헤더에 '수정 내용 저장' 버튼 추가 및 변경 감지 활성·비활성·개별 저장(saveFieldChanges) 연동, '선택 글 정보' 버튼 라벨('수정 내용 저장') 동기화, 'AI 수정 글' 헤더에서 '본문에 추가' 제거 및 '✨ AI 실행'·'📋 복사' 순으로 재배치, 최신 BOM 동기화
-[BOM] index(v6.05) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.09) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.10): '글의 흐름 구상', '완성 본문', '추가 단락', '작성할 내용 (to AI)' 명칭 반영, '추가 단락' 다음 위치에 'API 키 설정' 배치 및 앱 로드 시 'API 키 설정' 창 기본 닫힘 처리, 최신 BOM 동기화
+[BOM] index(v6.06) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.10) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.09";
+window._V_APP = "v6.10";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -22,16 +22,16 @@ let metaHistory = [];
 let metaSavedSnapshot = null;
 
 const SECTION_CONFIGS = [
-  { key: 'outline',   id: 'essayOutline',   title: '글의 구성',         minH: 70,  stat: false, readTime: false, bullet: true,  sheetKey: '글의구성' },
-  { key: 'completed', id: 'completedText',  title: '완성 글',           minH: 120, stat: true,  readTime: true,  bullet: false, sheetKey: '완성글' },
-  { key: 'newDraft',  id: 'newDraftText',   title: '신규 글',           minH: 80,  stat: true,  readTime: true,  bullet: false, sheetKey: '신규글' },
-  { key: 'intent',    id: 'draftIntent',    title: '글의 의도',         minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
-  { key: 'promptReq', id: 'promptReqText',  title: '요청 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
-  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 수정 글',        minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
-  { key: 'snippets',  id: 'savedSnippets',  title: '보관 글',           minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
+  { key: 'outline',   id: 'essayOutline',   title: '글의 흐름 구상',      minH: 70,  stat: false, readTime: false, bullet: true,  sheetKey: '글의구성' },
+  { key: 'completed', id: 'completedText',  title: '완성 본문',           minH: 120, stat: true,  readTime: true,  bullet: false, sheetKey: '완성글' },
+  { key: 'newDraft',  id: 'newDraftText',   title: '추가 단락',           minH: 80,  stat: true,  readTime: true,  bullet: false, sheetKey: '신규글' },
+  { key: 'intent',    id: 'draftIntent',    title: '작성할 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
+  { key: 'promptReq', id: 'promptReqText',  title: '요청 내용 (to AI)',   minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
+  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 수정 글',          minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
+  { key: 'snippets',  id: 'savedSnippets',  title: '보관 글',             minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
 ];
 
-const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'intent', 'api', 'promptReq', 'aiRefined', 'snippets'];
+const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'api', 'intent', 'promptReq', 'aiRefined', 'snippets'];
 
 const fieldMap = {};
 const fieldState = {};
@@ -174,7 +174,7 @@ function recomputeDirtyState() {
   updateHeaderActionButtons();
 }
 
-// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, AI 수정 글은 '✨ AI 실행' + '📋 복사' 순)
+// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치)
 function buildEditorSections() {
   const container = $('editor-container');
   const apiBox = $('sec_api');
@@ -227,7 +227,7 @@ function buildEditorSections() {
     sec.appendChild(body);
     container.appendChild(sec);
 
-    if (cfg.key === 'intent' && apiBox) {
+    if (cfg.key === 'newDraft' && apiBox) {
       container.appendChild(apiBox);
     }
   });
@@ -1267,6 +1267,7 @@ window.syncEndDateFieldState = syncEndDateFieldState;
 // 7. 메인 초기화 진입점
 window.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
+  executeToggleSection('api'); // API 키 설정 창은 기본 닫힘 상태로 시작
   initFieldStates();
   initMetaHistory();
   checkApiKeyStatus();
