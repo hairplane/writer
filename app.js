@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.04): '수정 정보 저장' 버튼 인라인 피드백('수정 사항 없음' / '✓ 반영됨') 후 복원 텍스트를 '수정 정보 저장'으로 일치 및 최신 BOM 동기화
-[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.04) / core.css(v1.2) / style.css(v6.02)
+- app.js (v6.05): '선택 글 정보' 창에 수정된 내용이 없을 때 '수정 정보 저장' 버튼을 자동 비활성화(disabled) 처리하고, 저장 완료('✓ 반영됨') 피드백 종료 후에도 변경 여부에 따라 활성/비활성 상태를 정확히 동기화
+[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.05) / core.css(v1.2) / style.css(v6.02)
 ========================================================================== */
 
-window._V_APP = "v6.04";
+window._V_APP = "v6.05";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -604,14 +604,19 @@ function pushMetaHistory() {
 function updateMetaToolbarButtons() {
   const undoBtn = $('btn-undo-meta');
   const restoreBtn = $('btn-restore-meta');
-  if (!undoBtn || !restoreBtn) return;
+  const applyBtn = $('btn-meta-apply');
 
   const canUndo = metaHistory.length > 1;
   const currentSnap = getMetaSnapshot();
-  const canRestore = metaSavedSnapshot && (currentSnap !== metaSavedSnapshot);
+  const canRestore = Boolean(metaSavedSnapshot && (currentSnap !== metaSavedSnapshot));
 
-  undoBtn.disabled = !canUndo;
-  restoreBtn.disabled = !canRestore;
+  if (undoBtn) undoBtn.disabled = !canUndo;
+  if (restoreBtn) restoreBtn.disabled = !canRestore;
+
+  // 💡 수정된 내용이 없으면 '수정 정보 저장' 버튼도 자동 비활성화 (인라인 피드백 표시 중일 때는 유지)
+  if (applyBtn && applyBtn.innerText === '수정 정보 저장') {
+    applyBtn.disabled = !canRestore;
+  }
 }
 
 function undoMeta() {
@@ -690,7 +695,7 @@ function applyMetaChanges() {
       setTimeout(function() {
         btnApply.innerText = origText;
         btnApply.style.backgroundColor = origBg;
-        btnApply.disabled = false;
+        updateMetaToolbarButtons();
       }, 1200);
     }
     return;
@@ -789,7 +794,7 @@ function applyMetaChanges() {
   updateMetaToolbarButtons();
   updateElapsedDays();
 
-  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환
+  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
     const origText = '수정 정보 저장';
@@ -801,7 +806,7 @@ function applyMetaChanges() {
     setTimeout(function() {
       btnApply.innerText = origText;
       btnApply.style.backgroundColor = origBg;
-      btnApply.disabled = false;
+      updateMetaToolbarButtons();
     }, 1200);
   }
 }
