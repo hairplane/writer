@@ -1,5 +1,5 @@
-<!-- - index.html (v6.01): 메타 섹션 제목을 '작성 글 정보'에서 '선택 글 정보'로 변경하고 신호등 툴팁 및 최신 BOM 세트 동기화 -->
-<!-- [BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.01) -->
+<!-- - index.html (v6.02): '✚ 새 글 작성' 버튼을 '선택 글 정보' 헤더에서 '작성 글 목록' 헤더 우측으로 이동하고, style.css?v=6.02 및 최신 BOM 세트 동기화 -->
+<!-- [BOM] index(v6.02) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.02) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -11,7 +11,7 @@
   <!-- 1. 불변 시스템 레이아웃 엔진 라이브러리 -->
   <link rel="stylesheet" href="core.css">
   <!-- 2. 커스텀 테마, 색상, 디자인 스타일시트 (캐시 방지 쿼리스트링 적용) -->
-  <link rel="stylesheet" href="style.css?v=6.01">
+  <link rel="stylesheet" href="style.css?v=6.02">
 </head>
 <body>
   <div class="container">
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.01</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.02</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -58,6 +58,9 @@
         <div class="post-list-title-wrap">
           <button type="button" id="arrow_postList" class="btn-section-toggle" title="열림/숨김">−</button>
           <span class="section-title" id="title_postList" title="클릭 시 단독 집중 모드">작성 글 목록</span>
+        </div>
+        <div class="section-header-right">
+          <button type="button" id="btn-new-post" class="btn-new-post" title="신규 글 작성 모드로 전환">✚ 새 글 작성</button>
         </div>
       </div>
 
@@ -102,11 +105,6 @@
           <span class="section-title" id="title_meta" title="클릭 시 단독 집중 모드">선택 글 정보</span>
           <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정 내용을 목록 및 구글 시트에 즉시 반영">적용</button>
           <span class="badge-new-mode" id="badgeNewMode">새 글 작성 중</span>
-        </div>
-
-        <!-- 중앙: 새 글 작성 버튼 -->
-        <div class="section-header-center">
-          <button type="button" id="btn-new-post" class="btn-new-post" title="신규 글 작성 모드로 전환">✚ 새 글 작성</button>
         </div>
 
         <!-- 우측 끝: 삭제 버튼 -->
