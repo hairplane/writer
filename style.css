@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v6.01): 단독 버튼 모달창(Alert) 액션 영역 중앙 정렬(:only-child) 및 본문 안내 텍스트 센터링(text-align: center) 적용, 헤더 Mac 도트 좌측 정렬 유지, 최신 BOM 동기화
-[BOM] index(v6.00) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.02) / core.css(v1.2) / style.css(v6.01)
+- style.css (v6.02): 1개·2개 버튼 모달(알림 및 글 영구 삭제 등 확인창)의 액션 버튼 중앙 정렬 적용, 3개 버튼 모달(저장 확인)의 기존 좌측 정렬 및 세 번째 버튼 분리 여백 유지, 최신 BOM 동기화
+[BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.02)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v6.01";
+  --v-style-css: "v6.02";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #f8fafc;
@@ -1072,10 +1072,11 @@ textarea.flat-textarea:focus {
   word-break: keep-all;
 }
 
+/* 1개·2개 버튼 모달 기본 중앙 정렬 */
 .modal-actions {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   gap: 8px;
   padding: 10px 14px;
   background: #f8fafc;
@@ -1083,9 +1084,9 @@ textarea.flat-textarea:focus {
   box-sizing: border-box;
 }
 
-/* 단독 확인 버튼 모달일 경우 중앙 정렬 */
-.modal-actions > :only-child {
-  margin: 0 auto;
+/* 3개 버튼 모달(저장 확인)일 경우 좌측 정렬 유지 */
+.modal-actions:has(> :nth-child(3)) {
+  justify-content: flex-start;
 }
 
 /* 모달 내부 버튼 공통 단정 스타일 */
@@ -1109,7 +1110,7 @@ textarea.flat-textarea:focus {
 }
 
 /* 세 번째 '저장' 버튼 오른쪽 추가 분리 여백 (3개 버튼 모달 전용) */
-.modal-actions > :last-child:not(:only-child) {
+.modal-actions > :nth-child(3) {
   margin-left: 10px;
 }
 
