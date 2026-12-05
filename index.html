@@ -1,5 +1,5 @@
-<!-- - index.html (v6.02): '✚ 새 글 작성' 버튼을 '선택 글 정보' 헤더에서 '작성 글 목록' 헤더 우측으로 이동하고, style.css?v=6.02 및 최신 BOM 세트 동기화 -->
-<!-- [BOM] index(v6.02) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.02) -->
+<!-- - index.html (v6.03): '선택 글 정보' 헤더의 버튼 텍스트를 '수정 정보 저장'과 '🗑️ 선택 글 삭제'로 변경 및 최신 BOM 세트 동기화 -->
+<!-- [BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.04) / core.css(v1.2) / style.css(v6.02) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.02</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.03</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -99,17 +99,17 @@
     <!-- 2. 선택 글 정보(메타) 섹션 -->
     <div class="meta-table-box" id="sec_meta">
       <div class="meta-table-header" id="hdr_meta">
-        <!-- 좌측: 토글, 제목, 적용, 새글뱃지 -->
+        <!-- 좌측: 토글, 제목, 수정 정보 저장, 새글뱃지 -->
         <div class="section-header-left">
           <button type="button" id="arrow_meta" class="btn-section-toggle" title="열림/숨김">−</button>
           <span class="section-title" id="title_meta" title="클릭 시 단독 집중 모드">선택 글 정보</span>
-          <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정 내용을 목록 및 구글 시트에 즉시 반영">적용</button>
+          <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정된 글 정보를 목록 및 구글 시트에 즉시 반영">수정 정보 저장</button>
           <span class="badge-new-mode" id="badgeNewMode">새 글 작성 중</span>
         </div>
 
-        <!-- 우측 끝: 삭제 버튼 -->
+        <!-- 우측 끝: 선택 글 삭제 버튼 -->
         <div class="section-header-right">
-          <button type="button" id="btn-meta-delete" class="btn-meta-delete" title="현재 글을 목록 및 DB에서 영구 삭제">🗑️ 삭제</button>
+          <button type="button" id="btn-meta-delete" class="btn-meta-delete" title="현재 글을 목록 및 DB에서 영구 삭제">🗑️ 선택 글 삭제</button>
         </div>
       </div>
 
