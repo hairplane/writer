@@ -1,5 +1,5 @@
-<!-- - index.html (v6.05): '선택 글 정보' 창의 '수정 정보 저장' 버튼을 '수정 내용 저장'으로 명칭 통일(초기 비활성화) 및 최신 BOM 세트 동기화 -->
-<!-- [BOM] index(v6.05) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.09) / core.css(v1.2) / style.css(v6.04) -->
+<!-- - index.html (v6.06): '글의 구성' → '글의 흐름 구상', '완성 글' → '완성 본문', '신규 글' → '추가 단락', 'API 설정' → 'API 키 설정', '글의 의도' → '작성할 내용 (to AI)' 명칭 및 신호등 순서 변경('추가 단락' → 'API 키 설정' → '작성할 내용 (to AI)' → '요청 내용 (to AI)') 및 최신 BOM 동기화 -->
+<!-- [BOM] index(v6.06) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.10) / core.css(v1.2) / style.css(v6.04) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.05</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.06</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -37,12 +37,12 @@
         <div class="traffic-group">
           <button type="button" id="dot_postList" class="traffic-btn tb-postList" title="작성 글 목록 토글"></button>
           <button type="button" id="dot_meta" class="traffic-btn tb-meta" title="선택 글 정보 표 토글"></button>
-          <button type="button" id="dot_outline" class="traffic-btn tb-outline" title="글의 구성 토글"></button>
-          <button type="button" id="dot_completed" class="traffic-btn tb-completed" title="완성 글 토글"></button>
-          <button type="button" id="dot_newDraft" class="traffic-btn tb-newDraft" title="신규 글 토글"></button>
-          <button type="button" id="dot_intent" class="traffic-btn tb-intent" title="글의 의도 토글"></button>
-          <button type="button" id="dot_api" class="traffic-btn tb-api" title="API 설정 토글"></button>
-          <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="요청 내용 to AI 토글"></button>
+          <button type="button" id="dot_outline" class="traffic-btn tb-outline" title="글의 흐름 구상 토글"></button>
+          <button type="button" id="dot_completed" class="traffic-btn tb-completed" title="완성 본문 토글"></button>
+          <button type="button" id="dot_newDraft" class="traffic-btn tb-newDraft" title="추가 단락 토글"></button>
+          <button type="button" id="dot_api" class="traffic-btn tb-api" title="API 키 설정 토글"></button>
+          <button type="button" id="dot_intent" class="traffic-btn tb-intent" title="작성할 내용 (to AI) 토글"></button>
+          <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="요청 내용 (to AI) 토글"></button>
           <button type="button" id="dot_aiRefined" class="traffic-btn tb-aiRefined" title="AI 수정 글 토글"></button>
           <button type="button" id="dot_snippets" class="traffic-btn tb-snippets" title="보관 글 토글"></button>
         </div>
@@ -188,12 +188,12 @@
       </div>
     </div>
 
-    <!-- 3. API 설정 섹션 -->
+    <!-- 3. API 키 설정 섹션 -->
     <div class="api-box editor-section" id="sec_api">
       <div class="api-box-header section-header-line" id="hdr_api">
         <div class="api-header-left">
           <button type="button" id="arrow_api" class="btn-section-toggle" title="열림/숨김">−</button>
-          <span class="section-title" id="title_api" title="클릭 시 단독 집중 모드">API 설정</span>
+          <span class="section-title" id="title_api" title="클릭 시 단독 집중 모드">API 키 설정</span>
           <span class="api-status-badge" id="apiStatusBadge">⚠️ 키 미설정 상태</span>
           <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn-key-compact" title="Gemini 키 발급받기">🔑</a>
         </div>
