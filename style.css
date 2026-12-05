@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v6.03): '수정 정보 저장' 버튼(.btn-meta-apply) 비활성화(:disabled) 시 회색 톤 및 금지 커서 스타일 적용, 호버 효과(:hover:not(:disabled)) 분리 및 최신 BOM 동기화
-[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.05) / core.css(v1.2) / style.css(v6.03)
+- style.css (v6.04): Mac 2단 헤더(타이틀 줄 + 신호등 줄) 상단 고정(position: sticky) 적용 및 헤더 우측 '전체 저장'·'수정 취소' 콤팩트 버튼(.btn-header-save, .btn-header-cancel) 활성/비활성 스타일 신설, 최신 BOM 동기화
+[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.06) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v6.03";
+  --v-style-css: "v6.04";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #f8fafc;
@@ -59,19 +59,24 @@ body {
   gap: 3px;
 }
 
-/* 2. Mac 모서리 2단 헤더 */
+/* 2. Mac 모서리 2단 고정 헤더 (스크롤 시 신호등 줄까지 상단 고정) */
 header.mac-window-header {
+  position: sticky;
+  top: 0;
+  z-index: 90;
   display: flex;
   flex-direction: column;
   background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   border: 1px solid #cbd5e1;
   border-bottom: 2px solid #94a3b8;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
 .header-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   padding: 6px 10px;
   border-bottom: 1px solid #e2e8f0;
 }
@@ -81,6 +86,7 @@ header.mac-window-header {
   align-items: center;
   gap: 6px;
   position: relative;
+  min-width: 0;
 }
 
 .header-title-wrap h1 {
@@ -90,6 +96,70 @@ header.mac-window-header {
   display: flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+}
+
+.header-actions-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.btn-header-save {
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-header-save:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-header-save:disabled {
+  background: #94a3b8;
+  color: #ffffff;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-header-cancel {
+  background: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-header-cancel:hover:not(:disabled) {
+  background: #fee2e2;
+  border-color: #ef4444;
+}
+
+.btn-header-cancel:disabled {
+  background: #f8fafc;
+  color: #94a3b8;
+  border-color: #cbd5e1;
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .version-tag {
@@ -163,8 +233,11 @@ header.mac-window-header {
   background: none;
   border: none;
   color: #64748b;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   cursor: pointer;
+  padding: 0 2px;
+  margin-left: 2px;
+  line-height: 1;
 }
 
 .btn-close-app:hover {
