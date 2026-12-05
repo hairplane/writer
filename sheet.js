@@ -1,13 +1,12 @@
 /* ==========================================================================
-- sheet.js (v6.01): 앱 최초 로딩(캐시 및 구글 시트 수신) 완료 시 항상 1순위 글을 자동 선택(selectPost)하여 작성 글 정보 및 하위 7개 집필 창에 일괄 적용하도록 연동, 최신 BOM 동기화
-[BOM] index(v6.00) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.01) / core.css(v1.2) / style.css(v6.00)
+- sheet.js (v6.02): 수정 중 다른 글 선택 시 뜨는 모달을 3버튼('저장 확인')에서 2버튼('이동 취소' / '그냥 이동') 확인 모달로 단순화 및 최신 BOM 동기화
+[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.02) / api.js(v1.1) / app.js(v6.07) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_SHEET = "v6.01";
+window._V_SHEET = "v6.02";
 
 const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzFdIdTROi1QhNrIj6bpoiT6vLdkhD2jWoCiDyUSg5Zyj8uGGHVZqjUlbbqz-tmH37rjg/exec";
 const POSTS_CACHE_KEY = "WRITER_POSTS_CACHE_V03";
-
 let postListCache = [];
 let filterOnlyImportant = false;
 let filterOnlyHidden = false; // 선글라스 버튼: 꺼짐(공개글만), 켜짐(숨김글만 단독 표시)
@@ -42,7 +41,6 @@ function loadCachedPosts() {
         populateMetaCategoryDropdowns();
       }
       renderPostList();
-
       // 💡 1순위 글을 작성 글 정보 및 7개 집필 창 전체에 자동 적용
       if (postListCache.length > 0 && typeof selectPost === 'function') {
         selectPost(postListCache[0]);
@@ -69,7 +67,6 @@ function fetchSheetPosts() {
         populateMetaCategoryDropdowns();
       }
       renderPostList();
-
       // 💡 구글 시트 동기화 완료 후에도 1순위 글 최신 데이터로 화면 갱신
       if (postListCache.length > 0 && typeof selectPost === 'function') {
         selectPost(postListCache[0]);
@@ -208,7 +205,6 @@ function updateCategory2Options(targetValue) {
     const c1 = (item.분류1 || item.category1 || item.분류 || item.category || '').trim();
     const c2 = (item.분류2 || item.category2 || '').trim();
     if (!c2) return;
-
     if (selectedCat1 === '전체' || c1 === selectedCat1) {
       cat2Set.add(c2);
     }
@@ -230,11 +226,10 @@ function updateCategory2Options(targetValue) {
 function getTargetRowByLogicalY(clientY) {
   const grid = $('list_postRows');
   if (!grid) return null;
-
   const gridRect = grid.getBoundingClientRect();
   const relativeY = clientY - gridRect.top + grid.scrollTop;
-
   const rows = Array.from(grid.querySelectorAll('.post-row-item'));
+
   for (let r of rows) {
     if (r === touchActiveRow) continue;
     if (relativeY >= r.offsetTop && relativeY <= r.offsetTop + r.offsetHeight) {
@@ -297,7 +292,6 @@ function renderPostList() {
   const statusFilterEl = $('statusFilter');
   const cat1FilterEl = $('category1Filter');
   const cat2FilterEl = $('category2Filter');
-
   const statusFilter = statusFilterEl ? statusFilterEl.value : '전체';
   const cat1Filter = cat1FilterEl ? cat1FilterEl.value : '전체';
   const cat2Filter = cat2FilterEl ? cat2FilterEl.value : '전체';
@@ -371,21 +365,23 @@ function renderPostList() {
       togglePostStatus(post);
     };
 
-    // [3] 제목 텍스트 영역
+    // [3] 제목 텍스트 영역 (수정 중 이동 시 2버튼 확인 모달)
     const titleArea = document.createElement('div');
     titleArea.className = 'post-row-title-area';
     titleArea.innerHTML = '<span class="post-row-title" title="' + postTitle + '">' + postTitle + '</span>';
     titleArea.onclick = function() {
       const hasUnsaved = (typeof isDirty !== 'undefined') && isDirty;
-      if (hasUnsaved && typeof showUnsavedModal === 'function') {
-        showUnsavedModal(
+      if (hasUnsaved && typeof showMacConfirm === 'function') {
+        showMacConfirm(
+          "⚠️ 이동 확인",
+          "저장되지 않은 변경사항이 있습니다.\n저장하지 않고 다른 글로 이동하시겠습니까?",
           function() {
-            if (typeof saveWork === 'function') saveWork('stay');
             if (typeof selectPost === 'function') selectPost(post);
           },
-          function() {
-            if (typeof selectPost === 'function') selectPost(post);
-          }
+          null,
+          "그냥 이동",
+          true,
+          "이동 취소"
         );
       } else {
         if (typeof selectPost === 'function') {
@@ -465,6 +461,7 @@ function renderPostList() {
     dragHandle.addEventListener('touchmove', function(e) {
       if (!draggedPostId || !touchActiveRow) return;
       if (e.cancelable) e.preventDefault();
+
       const touch = e.touches[0];
       const deltaY = touch.clientY - touchStartY;
       touchActiveRow.style.transform = 'translateY(' + deltaY + 'px) scale(1.02)';
@@ -490,7 +487,6 @@ function renderPostList() {
       if (sourceId && targetId && sourceId !== targetId) {
         handlePostReorder(sourceId, targetId);
       }
-
       draggedPostId = null;
       touchActiveRow = null;
       validDropTargetId = null;
@@ -547,7 +543,6 @@ function renderPostList() {
     if (sourceId && targetId && sourceId !== targetId) {
       handlePostReorder(sourceId, targetId);
     }
-
     draggedPostId = null;
     touchActiveRow = null;
     validDropTargetId = null;
@@ -558,7 +553,6 @@ function renderPostList() {
 function handlePostReorder(sourceId, targetId) {
   const srcIdx = postListCache.findIndex(function(p) { return (p.ID || p.id) === sourceId; });
   const tgtIdx = postListCache.findIndex(function(p) { return (p.ID || p.id) === targetId; });
-
   if (srcIdx === -1 || tgtIdx === -1 || srcIdx === tgtIdx) return;
 
   const destIdx = tgtIdx;
@@ -613,6 +607,7 @@ function togglePostStatus(post) {
 function togglePostImportant(post) {
   const current = String(post.중요 || post.important || 'N').trim().toUpperCase();
   const next = current === 'Y' ? 'N' : 'Y';
+
   post.중요 = next;
   post.important = next;
 
@@ -633,6 +628,7 @@ function togglePostImportant(post) {
 function togglePostHidden(post) {
   const current = String(post.숨김 || post.hidden || 'N').trim().toUpperCase();
   const next = current === 'Y' ? 'N' : 'Y';
+
   post.숨김 = next;
   post.hidden = next;
 
@@ -714,18 +710,6 @@ function syncPostToSheet(payload) {
       console.warn("[sheet.js] 구글 시트 백그라운드 전송 실패:", err);
     });
   } catch (e) {
-    console.error("[sheet.js] 전송 에러:", e);
+    console.error("[sheet.js] 동기화 예외 발생:", e);
   }
 }
-
-// 8. 전역 네임스페이스 등록
-window.loadCachedPosts = loadCachedPosts;
-window.fetchSheetPosts = fetchSheetPosts;
-window.renderPostList = renderPostList;
-window.syncPostToSheet = syncPostToSheet;
-window.sendPostMetaUpdate = sendPostMetaUpdate;
-window.deletePostFromSheet = deletePostFromSheet;
-window.undoPostList = undoPostList;
-window.restoreSavedPostList = restoreSavedPostList;
-window.updateCategory2Options = updateCategory2Options;
-window.populateCategoryFilters = populateCategoryFilters;
