@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.06): 헤더 '전체 저장'·'수정 취소' 버튼의 변경 여부(isDirty) 기반 자동 활성/비활성 연동, '수정 취소' 클릭 시 2버튼 확인 모달('계속 편집' / '모두 취소') 및 현재 글 원본 상태 완벽 복원 구현, 최신 BOM 동기화
-[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.06) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.07): 수정 중 나가기(✕) 버튼 클릭 시 뜨는 모달을 3버튼('저장 확인')에서 2버튼('나가기 취소' / '그냥 나가기') 확인 모달로 단순화 및 최신 BOM 동기화
+[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.07) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.06";
+window._V_APP = "v6.07";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -1153,11 +1153,17 @@ function cancelWork() {
   );
 }
 
+// 6-0-1. 헤더 나가기(✕) 버튼: 수정 중일 때 2버튼 확인 모달('나가기 취소' / '그냥 나가기')
 function cancelAndClose() {
   if (isDirty) {
-    showUnsavedModal(
-      function() { saveWork('exit'); },
-      function() { window.close(); }
+    showMacConfirm(
+      "⚠️ 나가기 확인",
+      "저장되지 않은 변경사항이 있습니다.\n저장하지 않고 그대로 나가시겠습니까?",
+      function() { window.close(); },
+      null,
+      "그냥 나가기",
+      true,
+      "나가기 취소"
     );
   } else {
     window.close();
