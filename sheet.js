@@ -1,9 +1,9 @@
 /* ==========================================================================
-- sheet.js (v6.02): 수정 중 다른 글 선택 시 뜨는 모달을 3버튼('저장 확인')에서 2버튼('이동 취소' / '그냥 이동') 확인 모달로 단순화 및 최신 BOM 동기화
-[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.02) / api.js(v1.1) / app.js(v6.07) / core.css(v1.2) / style.css(v6.04)
+- sheet.js (v6.03): 수정 중 다른 글 선택 시 단일 이탈 확인 모달(confirmExitWithoutSaving)을 호출하도록 전면 통일('나가기 취소' / '그냥 나가기') 및 최신 BOM 동기화
+[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.08) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_SHEET = "v6.02";
+window._V_SHEET = "v6.03";
 
 const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzFdIdTROi1QhNrIj6bpoiT6vLdkhD2jWoCiDyUSg5Zyj8uGGHVZqjUlbbqz-tmH37rjg/exec";
 const POSTS_CACHE_KEY = "WRITER_POSTS_CACHE_V03";
@@ -365,24 +365,16 @@ function renderPostList() {
       togglePostStatus(post);
     };
 
-    // [3] 제목 텍스트 영역 (수정 중 이동 시 2버튼 확인 모달)
+    // [3] 제목 텍스트 영역 (수정 중 이동 시 단일 이탈 확인 모달 호출)
     const titleArea = document.createElement('div');
     titleArea.className = 'post-row-title-area';
     titleArea.innerHTML = '<span class="post-row-title" title="' + postTitle + '">' + postTitle + '</span>';
     titleArea.onclick = function() {
       const hasUnsaved = (typeof isDirty !== 'undefined') && isDirty;
-      if (hasUnsaved && typeof showMacConfirm === 'function') {
-        showMacConfirm(
-          "⚠️ 이동 확인",
-          "저장되지 않은 변경사항이 있습니다.\n저장하지 않고 다른 글로 이동하시겠습니까?",
-          function() {
-            if (typeof selectPost === 'function') selectPost(post);
-          },
-          null,
-          "그냥 이동",
-          true,
-          "이동 취소"
-        );
+      if (hasUnsaved && typeof confirmExitWithoutSaving === 'function') {
+        confirmExitWithoutSaving(function() {
+          if (typeof selectPost === 'function') selectPost(post);
+        });
       } else {
         if (typeof selectPost === 'function') {
           selectPost(post);
