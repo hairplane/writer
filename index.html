@@ -1,5 +1,5 @@
-<!-- - index.html (v6.06): '글의 구성' → '글의 흐름 구상', '완성 글' → '완성 본문', '신규 글' → '추가 단락', 'API 설정' → 'API 키 설정', '글의 의도' → '작성할 내용 (to AI)' 명칭 및 신호등 순서 변경('추가 단락' → 'API 키 설정' → '작성할 내용 (to AI)' → '요청 내용 (to AI)') 및 최신 BOM 동기화 -->
-<!-- [BOM] index(v6.06) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.10) / core.css(v1.2) / style.css(v6.04) -->
+<!-- - index.html (v6.07): '요청 내용 (to AI)' → 'Prompt (to AI)', 'AI 수정 글' → 'AI 결과', '보관 글' → '예비 보관 문단' 명칭 반영, 신호등 툴팁 동기화 및 최신 BOM 갱신 -->
+<!-- [BOM] index(v6.07) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.12) / core.css(v1.2) / style.css(v6.04) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.06</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.07</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -42,9 +42,9 @@
           <button type="button" id="dot_newDraft" class="traffic-btn tb-newDraft" title="추가 단락 토글"></button>
           <button type="button" id="dot_api" class="traffic-btn tb-api" title="API 키 설정 토글"></button>
           <button type="button" id="dot_intent" class="traffic-btn tb-intent" title="작성할 내용 (to AI) 토글"></button>
-          <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="요청 내용 (to AI) 토글"></button>
-          <button type="button" id="dot_aiRefined" class="traffic-btn tb-aiRefined" title="AI 수정 글 토글"></button>
-          <button type="button" id="dot_snippets" class="traffic-btn tb-snippets" title="보관 글 토글"></button>
+          <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="Prompt (to AI) 토글"></button>
+          <button type="button" id="dot_aiRefined" class="traffic-btn tb-aiRefined" title="AI 결과 토글"></button>
+          <button type="button" id="dot_snippets" class="traffic-btn tb-snippets" title="예비 보관 문단 토글"></button>
         </div>
       </div>
     </header>
