@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.03): 선택 글 정보 창의 '적용' 버튼 클릭 시 수정 사항이 없을 경우 불필요한 저장 및 시트 동기화를 생략하고 버튼에 '수정 사항 없음' 인라인 피드백 표시, 최신 BOM 동기화
-[BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.01)
+- app.js (v6.04): '수정 정보 저장' 버튼 인라인 피드백('수정 사항 없음' / '✓ 반영됨') 후 복원 텍스트를 '수정 정보 저장'으로 일치 및 최신 BOM 동기화
+[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.04) / core.css(v1.2) / style.css(v6.02)
 ========================================================================== */
 
-window._V_APP = "v6.03";
+window._V_APP = "v6.04";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -672,7 +672,7 @@ function toggleMetaHidden() {
   pushMetaHistory();
 }
 
-// 3. '적용' 버튼: 선택 글 정보 내용을 목록 및 구글 시트에 즉시 반영 (변경 없으면 '수정 사항 없음', 변경 있으면 '✓ 반영됨')
+// 3. '수정 정보 저장' 버튼: 선택 글 정보 내용을 목록 및 구글 시트에 즉시 반영 (변경 없으면 '수정 사항 없음', 변경 있으면 '✓ 반영됨')
 function applyMetaChanges() {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
@@ -681,7 +681,7 @@ function applyMetaChanges() {
   if (!isNewPostMode && currentPostId && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
     const btnApply = $('btn-meta-apply');
     if (btnApply) {
-      const origText = '적용';
+      const origText = '수정 정보 저장';
       const origBg = btnApply.style.backgroundColor;
       btnApply.innerText = '수정 사항 없음';
       btnApply.style.backgroundColor = '#64748b';
@@ -789,10 +789,10 @@ function applyMetaChanges() {
   updateMetaToolbarButtons();
   updateElapsedDays();
 
-  // 💡 모달을 띄우지 않고 적용 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환
+  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
-    const origText = '적용';
+    const origText = '수정 정보 저장';
     const origBg = btnApply.style.backgroundColor;
     btnApply.innerText = '✓ 반영됨';
     btnApply.style.backgroundColor = '#16a34a';
@@ -806,7 +806,7 @@ function applyMetaChanges() {
   }
 }
 
-// 3-1. '삭제' 버튼: 현재 글 영구 삭제 처리
+// 3-1. '선택 글 삭제' 버튼: 현재 글 영구 삭제 처리
 function deleteCurrentPost() {
   if (isNewPostMode || !currentPostId) {
     return showMacAlert('안내', '새 글 작성 중에는 삭제할 기존 글이 없습니다.');
