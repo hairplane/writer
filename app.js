@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.12): 'Prompt (to AI)', 'AI 결과', '예비 보관 문단' 명칭 반영 및 최신 BOM 동기화
-[BOM] index(v6.07) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.12) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.13): '예비 문단 보관' 창 명칭 반영 및 '✨ AI 실행' 버튼을 'AI 결과' 헤더에서 'Prompt (to AI)' 헤더로 이동, 최신 BOM 동기화
+[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.13) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.12";
+window._V_APP = "v6.13";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -28,7 +28,7 @@ const SECTION_CONFIGS = [
   { key: 'intent',    id: 'draftIntent',    title: '작성할 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
   { key: 'promptReq', id: 'promptReqText',  title: 'Prompt (to AI)',      minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
   { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 결과',             minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
-  { key: 'snippets',  id: 'savedSnippets',  title: '예비 보관 문단',      minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
+  { key: 'snippets',  id: 'savedSnippets',  title: '예비 문단 보관',      minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
 ];
 
 const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'api', 'intent', 'promptReq', 'aiRefined', 'snippets'];
@@ -236,7 +236,7 @@ function commitNewPostFromDraft(titleVal) {
   return newPostObj;
 }
 
-// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치)
+// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치, Prompt 창에 '✨ AI 실행' 배치)
 function buildEditorSections() {
   const container = $('editor-container');
   const apiBox = $('sec_api');
@@ -254,8 +254,8 @@ function buildEditorSections() {
     hdr.className = 'section-header-line';
 
     let rightButtons = '';
-    if (cfg.isAi) {
-      rightButtons += '<button type="button" class="btn-ai-req" onclick="requestAiRefine()" title="Gemini AI 퇴고 실행">✨ AI 실행</button>';
+    if (cfg.key === 'promptReq') {
+      rightButtons += '<button type="button" class="btn-ai-req" onclick="requestAiRefine()" title="Gemini AI 실행">✨ AI 실행</button>';
     }
     rightButtons += '<button type="button" id="copyBtn_' + cfg.key + '" class="btn-copy" onclick="copyContent(\'' + cfg.id + '\', this)">📋 복사</button>';
 
