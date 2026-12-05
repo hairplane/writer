@@ -1,5 +1,5 @@
-<!-- - index.html (v6.03): '선택 글 정보' 헤더의 버튼 텍스트를 '수정 정보 저장'과 '🗑️ 선택 글 삭제'로 변경 및 최신 BOM 세트 동기화 -->
-<!-- [BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.04) / core.css(v1.2) / style.css(v6.02) -->
+<!-- - index.html (v6.04): 상단 3버튼 액션 툴바(#mainActionToolbar)를 제거하고, 최상단 헤더 우측에 '전체 저장' 및 '수정 취소' 콤팩트 버튼을 통합(초기 비활성화), style.css?v=6.04 및 최신 BOM 세트 동기화 -->
+<!-- [BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.06) / core.css(v1.2) / style.css(v6.04) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -11,21 +11,25 @@
   <!-- 1. 불변 시스템 레이아웃 엔진 라이브러리 -->
   <link rel="stylesheet" href="core.css">
   <!-- 2. 커스텀 테마, 색상, 디자인 스타일시트 (캐시 방지 쿼리스트링 적용) -->
-  <link rel="stylesheet" href="style.css?v=6.02">
+  <link rel="stylesheet" href="style.css?v=6.04">
 </head>
 <body>
   <div class="container">
-    <!-- Mac 스타일 2단 헤더 -->
+    <!-- Mac 스타일 2단 고정 헤더 (타이틀·전체저장·수정취소 + 신호등 줄) -->
     <header class="mac-window-header">
       <div class="header-top-row">
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.03</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.04</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
-        <button type="button" class="btn-close-app" id="btn-header-close" title="닫기">✕</button>
+        <div class="header-actions-wrap">
+          <button type="button" id="btn-save-stay" class="btn-header-save" title="현재 글의 정보 및 모든 집필 창 내용을 구글 시트에 저장" disabled>전체 저장</button>
+          <button type="button" id="btn-cancel-work" class="btn-header-cancel" title="수정 중인 모든 작업을 취소하고 원래 상태로 복원" disabled>수정 취소</button>
+          <button type="button" class="btn-close-app" id="btn-header-close" title="닫기">✕</button>
+        </div>
       </div>
       <div class="header-toggle-row">
         <!-- 전체 창 일괄 토글 버튼 -->
@@ -44,13 +48,6 @@
         </div>
       </div>
     </header>
-
-    <!-- 상단 액션 툴바 -->
-    <div class="action-toolbar-clean" id="mainActionToolbar">
-      <button type="button" id="btn-save-stay" class="btn btn-default">저장/계속</button>
-      <button type="button" id="btn-save-exit" class="btn btn-primary">저장/종료</button>
-      <button type="button" id="btn-cancel-work" class="btn btn-danger">취소</button>
-    </div>
 
     <!-- 1. 작성 글 목록 섹션 -->
     <div class="post-list-box" id="sec_postList">
