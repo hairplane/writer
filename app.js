@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.05): '선택 글 정보' 창에 수정된 내용이 없을 때 '수정 정보 저장' 버튼을 자동 비활성화(disabled) 처리하고, 저장 완료('✓ 반영됨') 피드백 종료 후에도 변경 여부에 따라 활성/비활성 상태를 정확히 동기화
-[BOM] index(v6.03) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.05) / core.css(v1.2) / style.css(v6.02)
+- app.js (v6.06): 헤더 '전체 저장'·'수정 취소' 버튼의 변경 여부(isDirty) 기반 자동 활성/비활성 연동, '수정 취소' 클릭 시 2버튼 확인 모달('계속 편집' / '모두 취소') 및 현재 글 원본 상태 완벽 복원 구현, 최신 BOM 동기화
+[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.06) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.05";
+window._V_APP = "v6.06";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -103,7 +103,7 @@ function showMacAlert(title, message, callback) {
   };
 }
 
-function showMacConfirm(title, message, onConfirm, onCancel, confirmText, isDanger) {
+function showMacConfirm(title, message, onConfirm, onCancel, confirmText, isDanger, cancelText) {
   const modal = $('unsaved-modal');
   if (!modal) return;
 
@@ -112,9 +112,10 @@ function showMacConfirm(title, message, onConfirm, onCancel, confirmText, isDang
 
   const confirmBtnClass = isDanger ? "btn btn-danger" : "btn btn-primary";
   const btnLabel = confirmText || "확인";
+  const cancelLabel = cancelText || "취소";
 
   const actions = $('modalActions');
-  actions.innerHTML = '<button type="button" id="mac-modal-cancel" class="btn btn-default">취소</button>' +
+  actions.innerHTML = '<button type="button" id="mac-modal-cancel" class="btn btn-default">' + cancelLabel + '</button>' +
                       '<button type="button" id="mac-modal-confirm" class="' + confirmBtnClass + '">' + btnLabel + '</button>';
 
   modal.classList.remove('hidden');
@@ -157,6 +158,36 @@ function showUnsavedModal(onSaveAndExit, onDiscardAndExit) {
     modal.classList.add('hidden');
     if (onSaveAndExit) onSaveAndExit();
   };
+}
+
+// 0-2. 헤더 '전체 저장' / '수정 취소' 버튼 활성·비활성 동기화
+function updateHeaderActionButtons() {
+  const btnSave = $('btn-save-stay');
+  const btnCancel = $('btn-cancel-work');
+  if (btnSave) btnSave.disabled = !isDirty;
+  if (btnCancel) btnCancel.disabled = !isDirty;
+}
+
+function recomputeDirtyState() {
+  let dirty = false;
+
+  if (metaSavedSnapshot && getMetaSnapshot() !== metaSavedSnapshot) {
+    dirty = true;
+  }
+
+  if (!dirty) {
+    for (let i = 0; i < SECTION_CONFIGS.length; i++) {
+      const cfg = SECTION_CONFIGS[i];
+      const el = $(cfg.id);
+      if (el && fieldState[cfg.key] && el.value !== fieldState[cfg.key].currentSaved) {
+        dirty = true;
+        break;
+      }
+    }
+  }
+
+  isDirty = dirty;
+  updateHeaderActionButtons();
 }
 
 // 1. 집필 섹션 동적 DOM 생성
@@ -266,6 +297,7 @@ window.addEventListener('popstate', function() {
 
 function markDirty() {
   isDirty = true;
+  updateHeaderActionButtons();
 }
 
 function resizeAllTextareas() {
@@ -311,7 +343,6 @@ function initFieldStates() {
 }
 
 function handleFieldInput(key) {
-  markDirty();
   const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
   const el = $(cfg.id);
   if (!el) return;
@@ -326,6 +357,7 @@ function handleFieldInput(key) {
   autoResizeTextarea(el, cfg.minH);
   updateStat(key, val);
   updateFieldToolbarButtons(key);
+  recomputeDirtyState();
 }
 
 function undoField(key) {
@@ -339,8 +371,8 @@ function undoField(key) {
     el.value = stack[stack.length - 1];
     autoResizeTextarea(el, cfg.minH);
     updateStat(key, el.value);
-    markDirty();
     updateFieldToolbarButtons(key);
+    recomputeDirtyState();
   } else {
     showMacAlert('안내', '되돌릴 이전 입력 내용이 없습니다.');
   }
@@ -360,8 +392,8 @@ function restoreSaved(key) {
   el.value = targetVal;
   autoResizeTextarea(el, cfg.minH);
   updateStat(key, targetVal);
-  markDirty();
   updateFieldToolbarButtons(key);
+  recomputeDirtyState();
 }
 
 function updateStat(key, text) {
@@ -590,7 +622,6 @@ function initMetaHistory() {
 }
 
 function pushMetaHistory() {
-  markDirty();
   syncEndDateFieldState();
   updateElapsedDays();
   const snap = getMetaSnapshot();
@@ -599,6 +630,7 @@ function pushMetaHistory() {
     if (metaHistory.length > 50) metaHistory.shift();
   }
   updateMetaToolbarButtons();
+  recomputeDirtyState();
 }
 
 function updateMetaToolbarButtons() {
@@ -624,8 +656,8 @@ function undoMeta() {
     metaHistory.pop();
     const prevSnap = metaHistory[metaHistory.length - 1];
     applyMetaSnapshot(prevSnap);
-    markDirty();
     updateMetaToolbarButtons();
+    recomputeDirtyState();
   } else {
     if (isNewPostMode && previousPostBackup) {
       selectPost(previousPostBackup);
@@ -644,8 +676,8 @@ function restoreSavedMeta() {
 
   metaHistory.push(metaSavedSnapshot);
   applyMetaSnapshot(metaSavedSnapshot);
-  markDirty();
   updateMetaToolbarButtons();
+  recomputeDirtyState();
 }
 
 function updateMetaIcons() {
@@ -793,6 +825,7 @@ function applyMetaChanges() {
   metaSavedSnapshot = getMetaSnapshot();
   updateMetaToolbarButtons();
   updateElapsedDays();
+  recomputeDirtyState();
 
   // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
   const btnApply = $('btn-meta-apply');
@@ -905,6 +938,7 @@ function startNewPostSetup() {
   resizeAllTextareas();
   renderPostList();
   isDirty = false;
+  updateHeaderActionButtons();
 }
 
 function exitNewPostMode() {
@@ -963,6 +997,7 @@ function selectPost(post) {
   resizeAllTextareas();
   renderPostList();
   isDirty = false;
+  updateHeaderActionButtons();
 }
 
 // 6. 작업 저장 (전체 저장)
@@ -1018,6 +1053,7 @@ function saveWork(mode) {
   updateMetaToolbarButtons();
   isDirty = false;
   updateAllFieldToolbarButtons();
+  updateHeaderActionButtons();
 
   syncPostToSheet(payload);
 
@@ -1065,20 +1101,56 @@ function loadSavedData() {
     initFieldStates();
     initMetaHistory();
     resizeAllTextareas();
+    isDirty = false;
+    updateHeaderActionButtons();
   } catch(e) {
     console.error("[app.js] 데이터 로드 실패:", e);
   }
 }
 
+// 6-0. 헤더 '수정 취소' 버튼: 2버튼 확인 모달 후 현재 글 원본 상태로 일괄 복원
 function cancelWork() {
-  if (isDirty) {
-    showUnsavedModal(
-      function() { saveWork('stay'); },
-      function() { loadSavedData(); isDirty = false; }
-    );
-  } else {
-    showMacAlert('안내', '변경된 내용이 없습니다.');
+  if (!isDirty) {
+    return showMacAlert('안내', '변경된 내용이 없습니다.');
   }
+
+  showMacConfirm(
+    "↩️ 수정 취소",
+    "수정 중인 내용을 모두 취소하고\n원래 상태로 되돌릴까요?",
+    function() {
+      if (isNewPostMode) {
+        if (previousPostBackup) {
+          selectPost(previousPostBackup);
+        } else if (Array.isArray(postListCache) && postListCache.length > 0) {
+          selectPost(postListCache[0]);
+        } else {
+          startNewPostSetup();
+        }
+      } else {
+        if (metaSavedSnapshot) {
+          applyMetaSnapshot(metaSavedSnapshot);
+          initMetaHistory();
+        }
+
+        SECTION_CONFIGS.forEach(function(cfg) {
+          const el = $(cfg.id);
+          if (el && fieldState[cfg.key]) {
+            el.value = fieldState[cfg.key].currentSaved;
+          }
+        });
+
+        initFieldStates();
+        updateAllStats();
+        resizeAllTextareas();
+        isDirty = false;
+        updateHeaderActionButtons();
+      }
+    },
+    null,
+    "모두 취소",
+    true,
+    "계속 편집"
+  );
 }
 
 function cancelAndClose() {
@@ -1109,6 +1181,7 @@ window.addEventListener('DOMContentLoaded', function() {
   initMetaHistory();
   checkApiKeyStatus();
   updateAllStats();
+  updateHeaderActionButtons();
 
   // 💡 캐시 및 구글 시트 목록이 비어 있을 때만 로컬 백업본을 방어적으로 복원
   loadCachedPosts();
@@ -1127,9 +1200,6 @@ window.addEventListener('DOMContentLoaded', function() {
 
   const btnSaveStay = $('btn-save-stay');
   if (btnSaveStay) btnSaveStay.onclick = function() { saveWork('stay'); };
-
-  const btnSaveExit = $('btn-save-exit');
-  if (btnSaveExit) btnSaveExit.onclick = function() { saveWork('exit'); };
 
   const btnCancel = $('btn-cancel-work');
   if (btnCancel) btnCancel.onclick = cancelWork;
