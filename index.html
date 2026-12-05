@@ -1,5 +1,5 @@
-<!-- - index.html (v6.00): 새 글 작성 기능 전면 디버깅을 위한 버전 개편 및 전체 모듈 BOM 동기화 -->
-<!-- [BOM] index(v6.00) / core.js(v1.2) / sheet.js(v6.00) / api.js(v1.1) / app.js(v6.00) / core.css(v1.2) / style.css(v6.00) -->
+<!-- - index.html (v6.01): 메타 섹션 제목을 '작성 글 정보'에서 '선택 글 정보'로 변경하고 신호등 툴팁 및 최신 BOM 세트 동기화 -->
+<!-- [BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.01) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -11,7 +11,7 @@
   <!-- 1. 불변 시스템 레이아웃 엔진 라이브러리 -->
   <link rel="stylesheet" href="core.css">
   <!-- 2. 커스텀 테마, 색상, 디자인 스타일시트 (캐시 방지 쿼리스트링 적용) -->
-  <link rel="stylesheet" href="style.css?v=6.00">
+  <link rel="stylesheet" href="style.css?v=6.01">
 </head>
 <body>
   <div class="container">
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v6.00</span>
+          <span class="version-tag" title="모듈 로드 중...">v6.01</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -32,7 +32,7 @@
         <button type="button" id="btn-toggle-all" class="btn-toggle-all" title="전체 창 열기 / 닫기">ON/OFF</button>
         <div class="traffic-group">
           <button type="button" id="dot_postList" class="traffic-btn tb-postList" title="작성 글 목록 토글"></button>
-          <button type="button" id="dot_meta" class="traffic-btn tb-meta" title="작성 글 정보 표 토글"></button>
+          <button type="button" id="dot_meta" class="traffic-btn tb-meta" title="선택 글 정보 표 토글"></button>
           <button type="button" id="dot_outline" class="traffic-btn tb-outline" title="글의 구성 토글"></button>
           <button type="button" id="dot_completed" class="traffic-btn tb-completed" title="완성 글 토글"></button>
           <button type="button" id="dot_newDraft" class="traffic-btn tb-newDraft" title="신규 글 토글"></button>
@@ -93,13 +93,13 @@
       </div>
     </div>
 
-    <!-- 2. 작성 글 정보(메타) 섹션 -->
+    <!-- 2. 선택 글 정보(메타) 섹션 -->
     <div class="meta-table-box" id="sec_meta">
       <div class="meta-table-header" id="hdr_meta">
         <!-- 좌측: 토글, 제목, 적용, 새글뱃지 -->
         <div class="section-header-left">
           <button type="button" id="arrow_meta" class="btn-section-toggle" title="열림/숨김">−</button>
-          <span class="section-title" id="title_meta" title="클릭 시 단독 집중 모드">작성 글 정보</span>
+          <span class="section-title" id="title_meta" title="클릭 시 단독 집중 모드">선택 글 정보</span>
           <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정 내용을 목록 및 구글 시트에 즉시 반영">적용</button>
           <span class="badge-new-mode" id="badgeNewMode">새 글 작성 중</span>
         </div>
