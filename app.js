@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.11): 새 글 작성 모드(isNewPostMode)의 저장·취소·백업 복원 흐름 정비(신규 글 생성 공통 헬퍼 commitNewPostFromDraft 도입, 새 글 모드 진입 시 백업 보전 및 '수정 취소'·'↺ 취소' 동작 명확화, 저장 후 상태 스냅샷 일관성 확보) 및 최신 BOM 동기화
-[BOM] index(v6.06) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.11) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.12): 'Prompt (to AI)', 'AI 결과', '예비 보관 문단' 명칭 반영 및 최신 BOM 동기화
+[BOM] index(v6.07) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.12) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.11";
+window._V_APP = "v6.12";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -26,9 +26,9 @@ const SECTION_CONFIGS = [
   { key: 'completed', id: 'completedText',  title: '완성 본문',           minH: 120, stat: true,  readTime: true,  bullet: false, sheetKey: '완성글' },
   { key: 'newDraft',  id: 'newDraftText',   title: '추가 단락',           minH: 80,  stat: true,  readTime: true,  bullet: false, sheetKey: '신규글' },
   { key: 'intent',    id: 'draftIntent',    title: '작성할 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
-  { key: 'promptReq', id: 'promptReqText',  title: '요청 내용 (to AI)',   minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
-  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 수정 글',          minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
-  { key: 'snippets',  id: 'savedSnippets',  title: '보관 글',             minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
+  { key: 'promptReq', id: 'promptReqText',  title: 'Prompt (to AI)',      minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
+  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 결과',             minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
+  { key: 'snippets',  id: 'savedSnippets',  title: '예비 보관 문단',      minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
 ];
 
 const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'api', 'intent', 'promptReq', 'aiRefined', 'snippets'];
