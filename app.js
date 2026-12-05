@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.02): 앱 초기 진입 시 로컬스토리지의 과거 작업본을 임의 복원하던 loadSavedData()의 단독 덮어쓰기를 방지하고 1순위 글 자동 로드와 상호 충돌하지 않도록 정돈 및 최신 BOM 동기화
-[BOM] index(v6.00) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.02) / core.css(v1.2) / style.css(v6.00)
+- app.js (v6.03): 선택 글 정보 창의 '적용' 버튼 클릭 시 수정 사항이 없을 경우 불필요한 저장 및 시트 동기화를 생략하고 버튼에 '수정 사항 없음' 인라인 피드백 표시, 최신 BOM 동기화
+[BOM] index(v6.01) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.03) / core.css(v1.2) / style.css(v6.01)
 ========================================================================== */
 
-window._V_APP = "v6.02";
+window._V_APP = "v6.03";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -17,7 +17,7 @@ let previousPostBackup = null;
 
 let currentFocusedKey = null;
 
-// 작성 글 정보 창 전용 취소/복원 히스토리 스택
+// 선택 글 정보 창 전용 취소/복원 히스토리 스택
 let metaHistory = [];
 let metaSavedSnapshot = null;
 
@@ -84,7 +84,7 @@ function initBOMVersionDisplay() {
   }
 }
 
-// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 10 표준 준수)
+// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 9 표준 준수)
 function showMacAlert(title, message, callback) {
   const modal = $('unsaved-modal');
   if (!modal) return;
@@ -482,7 +482,7 @@ function updateElapsedDays() {
   elapsedEl.value = diffDays + '일';
 }
 
-// 2-2. '작성 글 정보' 창의 분류1 및 분류2 datalist 연동 (분류2 종속 필터링)
+// 2-2. '선택 글 정보' 창의 분류1 및 분류2 datalist 연동 (분류2 종속 필터링)
 function updateMetaCategory2Options(preferredVal) {
   const c1Input = $('postCategory1Select');
   const c2Input = $('postCategory2Select');
@@ -547,7 +547,7 @@ function populateMetaCategoryDropdowns(selectedCat1, selectedCat2) {
   updateMetaCategory2Options(curC2);
 }
 
-// 2-3. '작성 글 정보' 창 전용 히스토리 및 UI 동기화
+// 2-3. '선택 글 정보' 창 전용 히스토리 및 UI 동기화
 function getMetaSnapshot() {
   return JSON.stringify({
     title: $('essayTitleInput') ? $('essayTitleInput').value : '',
@@ -672,10 +672,29 @@ function toggleMetaHidden() {
   pushMetaHistory();
 }
 
-// 3. '적용' 버튼: 작성 글 정보 내용을 목록 및 구글 시트에 즉시 반영 (방안 2: 버튼 텍스트 '✓ 반영됨' 인라인 피드백)
+// 3. '적용' 버튼: 선택 글 정보 내용을 목록 및 구글 시트에 즉시 반영 (변경 없으면 '수정 사항 없음', 변경 있으면 '✓ 반영됨')
 function applyMetaChanges() {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
+
+  // 💡 기존 글 편집 중 수정 사항이 전혀 없을 경우 불필요한 저장·전송 생략 및 인라인 피드백
+  if (!isNewPostMode && currentPostId && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
+    const btnApply = $('btn-meta-apply');
+    if (btnApply) {
+      const origText = '적용';
+      const origBg = btnApply.style.backgroundColor;
+      btnApply.innerText = '수정 사항 없음';
+      btnApply.style.backgroundColor = '#64748b';
+      btnApply.disabled = true;
+
+      setTimeout(function() {
+        btnApply.innerText = origText;
+        btnApply.style.backgroundColor = origBg;
+        btnApply.disabled = false;
+      }, 1200);
+    }
+    return;
+  }
 
   const statusVal = $('postStatusSelect').value;
   const c1Val = $('postCategory1Select') ? ($('postCategory1Select').value.trim() || '미분류') : '미분류';
@@ -770,7 +789,7 @@ function applyMetaChanges() {
   updateMetaToolbarButtons();
   updateElapsedDays();
 
-  // 💡 방안 2: 모달을 띄우지 않고 적용 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환
+  // 💡 모달을 띄우지 않고 적용 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
     const origText = '적용';
@@ -1085,7 +1104,7 @@ window.addEventListener('DOMContentLoaded', function() {
   initMetaHistory();
   checkApiKeyStatus();
   updateAllStats();
-  
+
   // 💡 캐시 및 구글 시트 목록이 비어 있을 때만 로컬 백업본을 방어적으로 복원
   loadCachedPosts();
   fetchSheetPosts();
@@ -1208,7 +1227,6 @@ window.addEventListener('DOMContentLoaded', function() {
 
     postCat1.addEventListener('blur', function() {
       const realVal = this.getAttribute('data-real-val') || '미분류';
-      
       if (!this.value.trim()) {
         this.value = realVal;
       }
