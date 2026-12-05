@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.08): 단일 이탈 확인 모달 함수(confirmExitWithoutSaving) 신설 및 기존 3버튼 모달(showUnsavedModal) 제거, 나가기(✕)·새 글 작성·수정 취소 3곳을 '나가기 취소' / '그냥 나가기' 2버튼 모달로 전면 통일 및 최신 BOM 동기화
-[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.08) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.09): 7개 집필 창 헤더에 '수정 내용 저장' 버튼 추가 및 변경 감지 활성·비활성·개별 저장(saveFieldChanges) 연동, '선택 글 정보' 버튼 라벨('수정 내용 저장') 동기화, 'AI 수정 글' 헤더에서 '본문에 추가' 제거 및 '✨ AI 실행'·'📋 복사' 순으로 재배치, 최신 BOM 동기화
+[BOM] index(v6.05) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.09) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.08";
+window._V_APP = "v6.09";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -22,13 +22,13 @@ let metaHistory = [];
 let metaSavedSnapshot = null;
 
 const SECTION_CONFIGS = [
-  { key: 'outline',   id: 'essayOutline',   title: '글의 구성',      minH: 70,  stat: false, readTime: false, bullet: true },
-  { key: 'completed', id: 'completedText',  title: '완성 글',        minH: 120, stat: true,  readTime: true,  bullet: false },
-  { key: 'newDraft',  id: 'newDraftText',   title: '신규 글',        minH: 80,  stat: true,  readTime: true,  bullet: false },
-  { key: 'intent',    id: 'draftIntent',    title: '글의 의도',      minH: 50,  stat: true,  readTime: false, bullet: false },
-  { key: 'promptReq', id: 'promptReqText',  title: '요청 내용 (to AI)', minH: 50, stat: true,  readTime: false, bullet: false },
-  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 수정 글',     minH: 90,  stat: true,  readTime: true,  bullet: false, isAi: true },
-  { key: 'snippets',  id: 'savedSnippets',  title: '보관 글',        minH: 60,  stat: true,  readTime: false, bullet: true }
+  { key: 'outline',   id: 'essayOutline',   title: '글의 구성',         minH: 70,  stat: false, readTime: false, bullet: true,  sheetKey: '글의구성' },
+  { key: 'completed', id: 'completedText',  title: '완성 글',           minH: 120, stat: true,  readTime: true,  bullet: false, sheetKey: '완성글' },
+  { key: 'newDraft',  id: 'newDraftText',   title: '신규 글',           minH: 80,  stat: true,  readTime: true,  bullet: false, sheetKey: '신규글' },
+  { key: 'intent',    id: 'draftIntent',    title: '글의 의도',         minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
+  { key: 'promptReq', id: 'promptReqText',  title: '요청 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
+  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 수정 글',        minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
+  { key: 'snippets',  id: 'savedSnippets',  title: '보관 글',           minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
 ];
 
 const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'intent', 'api', 'promptReq', 'aiRefined', 'snippets'];
@@ -174,7 +174,7 @@ function recomputeDirtyState() {
   updateHeaderActionButtons();
 }
 
-// 1. 집필 섹션 동적 DOM 생성
+// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, AI 수정 글은 '✨ AI 실행' + '📋 복사' 순)
 function buildEditorSections() {
   const container = $('editor-container');
   const apiBox = $('sec_api');
@@ -191,19 +191,19 @@ function buildEditorSections() {
     hdr.id = 'hdr_' + cfg.key;
     hdr.className = 'section-header-line';
 
-    let extraAiButtons = '';
+    let rightButtons = '';
     if (cfg.isAi) {
-      extraAiButtons = '<button type="button" class="btn-ai-req" onclick="requestAiRefine()">✨ AI 수정 요청</button>' +
-                       '<button type="button" class="btn-append-header" onclick="appendDraftToCompleted()">본문에 추가</button>';
+      rightButtons += '<button type="button" class="btn-ai-req" onclick="requestAiRefine()" title="Gemini AI 퇴고 실행">✨ AI 실행</button>';
     }
+    rightButtons += '<button type="button" id="copyBtn_' + cfg.key + '" class="btn-copy" onclick="copyContent(\'' + cfg.id + '\', this)">📋 복사</button>';
 
     hdr.innerHTML = '<div class="section-header-left">' +
       '<button type="button" id="arrow_' + cfg.key + '" class="btn-section-toggle" onclick="toggleSection(\'' + cfg.key + '\')" title="열림/숨김">−</button>' +
       '<span class="section-title" id="title_' + cfg.key + '" onclick="toggleFocusView(\'' + cfg.key + '\')" title="클릭 시 단독 집중 모드">' + cfg.title + '</span>' +
+      '<button type="button" id="btn-save-field-' + cfg.key + '" class="btn-meta-apply" onclick="saveFieldChanges(\'' + cfg.key + '\')" title="수정된 내용을 목록 및 구글 시트에 즉시 반영" disabled>수정 내용 저장</button>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:4px;">' +
-      '<button type="button" id="copyBtn_' + cfg.key + '" class="btn-copy" onclick="copyContent(\'' + cfg.id + '\', this)">📋 복사</button>' +
-      extraAiButtons +
+      rightButtons +
       '</div>';
 
     const body = document.createElement('div');
@@ -295,7 +295,8 @@ function resizeAllTextareas() {
 function updateFieldToolbarButtons(key) {
   const undoBtn = $('btn-undo-' + key);
   const restoreBtn = $('btn-restore-' + key);
-  if (!undoBtn || !restoreBtn || !fieldState[key]) return;
+  const saveBtn = $('btn-save-field-' + key);
+  if (!fieldState[key]) return;
 
   const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
   const el = $(cfg.id);
@@ -304,8 +305,13 @@ function updateFieldToolbarButtons(key) {
   const canUndo = fieldState[key].history.length > 1;
   const canRestore = currentVal !== fieldState[key].currentSaved;
 
-  undoBtn.disabled = !canUndo;
-  restoreBtn.disabled = !canRestore;
+  if (undoBtn) undoBtn.disabled = !canUndo;
+  if (restoreBtn) restoreBtn.disabled = !canRestore;
+
+  // 💡 수정된 내용이 없으면 해당 창의 '수정 내용 저장' 버튼도 자동 비활성화
+  if (saveBtn && saveBtn.innerText === '수정 내용 저장') {
+    saveBtn.disabled = !canRestore;
+  }
 }
 
 function updateAllFieldToolbarButtons() {
@@ -380,6 +386,132 @@ function restoreSaved(key) {
   recomputeDirtyState();
 }
 
+// 1-1. 집필 창별 개별 '수정 내용 저장' 처리
+function saveFieldChanges(key) {
+  const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
+  if (!cfg) return;
+  const el = $(cfg.id);
+  if (!el) return;
+
+  const titleVal = $('essayTitleInput') ? $('essayTitleInput').value.trim() : '';
+  if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
+
+  const btnSave = $('btn-save-field-' + key);
+
+  // 기존 글 편집 중 수정 사항이 전혀 없을 경우 인라인 피드백 후 종료
+  if (!isNewPostMode && currentPostId && fieldState[key] && el.value === fieldState[key].currentSaved) {
+    if (btnSave) {
+      const origText = '수정 내용 저장';
+      const origBg = btnSave.style.backgroundColor;
+      btnSave.innerText = '수정 사항 없음';
+      btnSave.style.backgroundColor = '#64748b';
+      btnSave.disabled = true;
+
+      setTimeout(function() {
+        btnSave.innerText = origText;
+        btnSave.style.backgroundColor = origBg;
+        updateFieldToolbarButtons(key);
+      }, 1200);
+    }
+    return;
+  }
+
+  const val = el.value;
+
+  if (isNewPostMode || !currentPostId) {
+    currentPostId = "ID_" + new Date().getTime();
+    currentPostOrder = 1;
+
+    postListCache.forEach(function(p) {
+      if (p.순서 !== undefined && p.순서 !== "") {
+        p.순서 = Number(p.순서) + 1;
+      }
+    });
+
+    const statusVal = $('postStatusSelect') ? $('postStatusSelect').value : '구상중';
+    const c1Val = $('postCategory1Select') ? ($('postCategory1Select').value.trim() || '미분류') : '미분류';
+    const c2Val = $('postCategory2Select') ? ($('postCategory2Select').value.trim() || '미분류') : '미분류';
+    const sDate = $('postStartDate') ? $('postStartDate').value.trim() : '';
+    const eDate = $('postEndDate') ? $('postEndDate').value.trim() : '';
+    const summaryVal = $('postSummary') ? $('postSummary').value.trim() : '';
+
+    const newPostObj = {
+      ID: currentPostId,
+      id: currentPostId,
+      순서: 1,
+      상황: statusVal,
+      status: statusVal,
+      중요: currentPostImportant,
+      important: currentPostImportant,
+      숨김: currentPostHidden,
+      hidden: currentPostHidden,
+      분류1: c1Val,
+      category1: c1Val,
+      분류2: c2Val,
+      category2: c2Val,
+      제목: titleVal,
+      title: titleVal,
+      작성시작일: sDate,
+      startDate: sDate,
+      작성완료일: eDate,
+      endDate: eDate,
+      요약: summaryVal,
+      summary: summaryVal,
+      글의구성: $('essayOutline').value,
+      완성글: $('completedText').value,
+      신규글: $('newDraftText').value,
+      글의의도: $('draftIntent').value,
+      요청내용: $('promptReqText').value,
+      AI수정글: $('aiRefinedText').value,
+      보관글: $('savedSnippets').value
+    };
+
+    postListCache.unshift(newPostObj);
+    exitNewPostMode();
+    if (typeof pushPostListHistory === 'function') pushPostListHistory();
+    if (typeof populateCategoryFilters === 'function') populateCategoryFilters();
+    renderPostList();
+  } else {
+    const targetPost = postListCache.find(function(p) {
+      return (p.ID || p.id) === currentPostId;
+    });
+
+    if (targetPost) {
+      targetPost[cfg.sheetKey] = val;
+      targetPost[cfg.key] = val;
+    }
+  }
+
+  localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(postListCache));
+
+  const currentPost = postListCache.find(function(p) { return (p.ID || p.id) === currentPostId; });
+  if (currentPost && typeof sendPostMetaUpdate === 'function') {
+    sendPostMetaUpdate(currentPost);
+  }
+
+  if (fieldState[key]) {
+    fieldState[key].currentSaved = val;
+  }
+
+  updateFieldToolbarButtons(key);
+  recomputeDirtyState();
+
+  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
+  if (btnSave) {
+    const origText = '수정 내용 저장';
+    const origBg = btnSave.style.backgroundColor;
+    btnSave.innerText = '✓ 반영됨';
+    btnSave.style.backgroundColor = '#16a34a';
+    btnSave.disabled = true;
+
+    setTimeout(function() {
+      btnSave.innerText = origText;
+      btnSave.style.backgroundColor = origBg;
+      updateFieldToolbarButtons(key);
+    }, 1200);
+  }
+}
+
 function updateStat(key, text) {
   const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
   if (!cfg || !cfg.stat) return;
@@ -399,24 +531,6 @@ function updateAllStats() {
   SECTION_CONFIGS.forEach(function(cfg) {
     const el = $(cfg.id);
     if (el) updateStat(cfg.key, el.value);
-  });
-}
-
-function appendDraftToCompleted() {
-  const textToAppend = $('aiRefinedText').value.trim() || $('newDraftText').value.trim();
-  if (!textToAppend) return showMacAlert('안내', '이어 붙일 내용이 없습니다.');
-
-  const completedEl = $('completedText');
-  completedEl.value = completedEl.value.trim() ? completedEl.value.trim() + "\n\n" + textToAppend : textToAppend;
-
-  handleFieldInput('completed');
-
-  ['newDraft', 'intent', 'promptReq', 'aiRefined'].forEach(function(k) {
-    const el = $(fieldMap[k]);
-    if (el) {
-      el.value = '';
-      handleFieldInput(k);
-    }
   });
 }
 
@@ -629,8 +743,8 @@ function updateMetaToolbarButtons() {
   if (undoBtn) undoBtn.disabled = !canUndo;
   if (restoreBtn) restoreBtn.disabled = !canRestore;
 
-  // 💡 수정된 내용이 없으면 '수정 정보 저장' 버튼도 자동 비활성화 (인라인 피드백 표시 중일 때는 유지)
-  if (applyBtn && applyBtn.innerText === '수정 정보 저장') {
+  // 💡 수정된 내용이 없으면 '수정 내용 저장' 버튼도 자동 비활성화 (인라인 피드백 표시 중일 때는 유지)
+  if (applyBtn && applyBtn.innerText === '수정 내용 저장') {
     applyBtn.disabled = !canRestore;
   }
 }
@@ -693,7 +807,7 @@ function toggleMetaHidden() {
   pushMetaHistory();
 }
 
-// 3. '수정 정보 저장' 버튼: 선택 글 정보 내용을 목록 및 구글 시트에 즉시 반영 (변경 없으면 '수정 사항 없음', 변경 있으면 '✓ 반영됨')
+// 3. '수정 내용 저장' 버튼 (선택 글 정보): 목록 및 구글 시트에 즉시 반영
 function applyMetaChanges() {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
@@ -702,7 +816,7 @@ function applyMetaChanges() {
   if (!isNewPostMode && currentPostId && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
     const btnApply = $('btn-meta-apply');
     if (btnApply) {
-      const origText = '수정 정보 저장';
+      const origText = '수정 내용 저장';
       const origBg = btnApply.style.backgroundColor;
       btnApply.innerText = '수정 사항 없음';
       btnApply.style.backgroundColor = '#64748b';
@@ -814,7 +928,7 @@ function applyMetaChanges() {
   // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
-    const origText = '수정 정보 저장';
+    const origText = '수정 내용 저장';
     const origBg = btnApply.style.backgroundColor;
     btnApply.innerText = '✓ 반영됨';
     btnApply.style.backgroundColor = '#16a34a';
@@ -1143,6 +1257,7 @@ function cancelAndClose() {
 window.selectPost = selectPost;
 window.confirmExitWithoutSaving = confirmExitWithoutSaving;
 window.saveWork = saveWork;
+window.saveFieldChanges = saveFieldChanges;
 window.showMacAlert = showMacAlert;
 window.showMacConfirm = showMacConfirm;
 window.populateMetaCategoryDropdowns = populateMetaCategoryDropdowns;
