@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.04): 7개 집필 창(textarea.flat-textarea)의 폰트 크기를 0.88rem에서 이전 창(작성 글 목록 · 선택 글 정보 제목)과 동일한 0.82rem으로 통일 및 최신 BOM 동기화
-[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.04)
+- style.css (v7.05): '작성 글 목록' 제목(0.82rem, 본문 sans-serif 서체, #1e293b)을 기준으로 '선택 글 정보' 입력칸(0.76rem -> 0.82rem)과 7개 집필 창(textarea.flat-textarea에 font-family: inherit 및 color: #1e293b 추가)의 폰트 서체·크기·색상을 전면 통일
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.05)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.04";
+  --v-style-css: "v7.05";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -689,7 +689,7 @@ header.mac-window-header {
 .meta-grid-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   background: #fff;
   border: 1px solid var(--border-color);
   table-layout: fixed;
@@ -717,7 +717,8 @@ header.mac-window-header {
   width: 100%;
   border: none;
   outline: none;
-  font-size: 0.76rem;
+  font-size: 0.82rem;
+  color: #1e293b;
   background: transparent;
   font-family: inherit;
   padding: 0;
@@ -754,8 +755,9 @@ header.mac-window-header {
   height: 22px;
   border: none;
   background: transparent;
-  font-size: 0.76rem;
-  color: #334155;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: #1e293b;
   outline: none;
   cursor: pointer;
   padding: 0 1px;
@@ -786,8 +788,9 @@ header.mac-window-header {
   border: none;
   outline: none;
   background: transparent;
-  font-size: 0.76rem;
-  color: #334155;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: #1e293b;
   padding: 0 2px;
 }
 
@@ -961,7 +964,9 @@ header.mac-window-header {
 .api-row input {
   flex: 1;
   padding: 5px 8px;
-  font-size: 0.8rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  color: #1e293b;
   border: 1px solid #cbd5e1;
   border-radius: 3px;
   outline: none;
@@ -1037,8 +1042,10 @@ textarea.flat-textarea {
   display: block;
   width: 100%;
   padding: 8px 10px;
+  font-family: inherit;
   font-size: 0.82rem;
-  line-height: 1.5;
+  color: #1e293b;
+  line-height: 1.45;
   border: 1px solid var(--border-color);
   border-radius: 4px;
   background: #ffffff;
