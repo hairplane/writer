@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.16): 새 글 상태(isDraftPostId)일 때만 '선택 글 정보' 창(#sec_meta)에 녹색 테두리 하이라이트(.is-new-mode)를 켜고, 일반 글 선택·저장·취소·삭제 시 자동으로 끄는 syncNewModeHighlight() 연동 및 최신 BOM 동기화
-[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.16) / core.css(v1.2) / style.css(v6.05)
+- app.js (v6.17): 새 글 작성 시 제목 입력칸의 '(새 글)'을 실제 값(value) 대신 placeholder로 표시해 입력을 시작하면 즉시 사라지도록 개선(목록 행은 '(새 글)' 유지 및 빈 제목 저장 방지) 및 최신 BOM 동기화
+[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.17) / core.css(v1.2) / style.css(v6.05)
 ========================================================================== */
 
-window._V_APP = "v6.16";
+window._V_APP = "v6.17";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -292,6 +292,7 @@ function commitNewPostFromDraft(titleVal) {
 
   currentPostStatus = statusVal;
   previousPostBackup = null;
+  if ($('essayTitleInput')) $('essayTitleInput').placeholder = '';
   syncNewModeHighlight();
 
   if (typeof pushPostListHistory === 'function') pushPostListHistory();
@@ -1025,7 +1026,7 @@ function deleteCurrentPost() {
   );
 }
 
-// 4. 새 글 작성: 목록 최상단 새 글 행 즉시 추가·선택 및 제목 칸 '(새 글)' 표기
+// 4. 새 글 작성: 목록 최상단 새 글 행 즉시 추가·선택 및 제목 칸 '(새 글)' placeholder 표기
 function enterNewPostMode() {
   if (isDirty) {
     confirmExitWithoutSaving(function() {
@@ -1090,7 +1091,10 @@ function startNewPostSetup() {
     p.순서 = idx + 1;
   });
 
-  if ($('essayTitleInput')) $('essayTitleInput').value = '(새 글)';
+  if ($('essayTitleInput')) {
+    $('essayTitleInput').value = '';
+    $('essayTitleInput').placeholder = '(새 글)';
+  }
   if ($('postStatusSelect')) $('postStatusSelect').value = '구상중';
   populateMetaCategoryDropdowns('미분류', '미분류');
   if ($('postStartDate')) $('postStartDate').value = todayStr;
@@ -1134,7 +1138,12 @@ function selectPost(post) {
   currentPostImportant = String(post.중요 || post.important || 'N').trim().toUpperCase() === 'Y' ? 'Y' : 'N';
   currentPostHidden = String(post.숨김 || post.hidden || 'N').trim().toUpperCase() === 'Y' ? 'Y' : 'N';
 
-  if ($('essayTitleInput')) $('essayTitleInput').value = post.제목 || post.title || '';
+  if ($('essayTitleInput')) {
+    const isDraft = isDraftPostId(targetId);
+    const rawTitle = post.제목 || post.title || '';
+    $('essayTitleInput').value = (isDraft && rawTitle === '(새 글)') ? '' : rawTitle;
+    $('essayTitleInput').placeholder = isDraft ? '(새 글)' : '';
+  }
   if ($('postStatusSelect')) $('postStatusSelect').value = currentPostStatus;
 
   const c1Val = post.분류1 || post.category1 || post.분류 || post.category || '미분류';
@@ -1243,7 +1252,10 @@ function loadSavedData() {
       currentPostStatus = data.status;
       if ($('postStatusSelect')) $('postStatusSelect').value = data.status;
     }
-    if (data.title && $('essayTitleInput')) $('essayTitleInput').value = data.title;
+    if ($('essayTitleInput')) {
+      $('essayTitleInput').placeholder = '';
+      if (data.title) $('essayTitleInput').value = data.title;
+    }
 
     let sDate = data.startDate || '';
     let eDate = data.endDate || '';
