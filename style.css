@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.03): 7개 집필 창(.editor-content-wrap)을 flex 세로 배치로 통일하고 textarea 하단 기본 여백을 제거해, 모든 창의 '취소'·'최근 저장 상태로' 버튼 간격을 '작성 글 목록' 창과 동일한 2px로 통일
-[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.03)
+- style.css (v7.04): 7개 집필 창(textarea.flat-textarea)의 폰트 크기를 0.88rem에서 이전 창(작성 글 목록 · 선택 글 정보 제목)과 동일한 0.82rem으로 통일 및 최신 BOM 동기화
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.04)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.03";
+  --v-style-css: "v7.04";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -1037,7 +1037,7 @@ textarea.flat-textarea {
   display: block;
   width: 100%;
   padding: 8px 10px;
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   line-height: 1.5;
   border: 1px solid var(--border-color);
   border-radius: 4px;
