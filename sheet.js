@@ -1,9 +1,9 @@
 /* ==========================================================================
-- sheet.js (v7.00): 수정 중 다른 글 선택 시 단일 이탈 확인 모달(confirmExitWithoutSaving)을 호출하도록 전면 통일('나가기 취소' / '그냥 나가기') 및 최신 BOM 동기화
-[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.08) / core.css(v1.2) / style.css(v6.04)
+- sheet.js (v7.00): v7.00 메이저 판올림 및 내부 버전 변수(window._V_SHEET) · 최신 BOM 동기화
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.02)
 ========================================================================== */
 
-window._V_SHEET = "v6.03";
+window._V_SHEET = "v7.00";
 
 const GAS_ENDPOINT = "https://script.google.com/macros/s/AKfycbzFdIdTROi1QhNrIj6bpoiT6vLdkhD2jWoCiDyUSg5Zyj8uGGHVZqjUlbbqz-tmH37rjg/exec";
 const POSTS_CACHE_KEY = "WRITER_POSTS_CACHE_V03";
