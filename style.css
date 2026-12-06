@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v6.04): Mac 2단 헤더(타이틀 줄 + 신호등 줄) 상단 고정(position: sticky) 적용 및 헤더 우측 '전체 저장'·'수정 취소' 콤팩트 버튼(.btn-header-save, .btn-header-cancel) 활성/비활성 스타일 신설, 최신 BOM 동기화
-[BOM] index(v6.04) / core.js(v1.2) / sheet.js(v6.01) / api.js(v1.1) / app.js(v6.06) / core.css(v1.2) / style.css(v6.04)
+- style.css (v6.05): 작성 글 목록 선택 행(.post-row-item.active) 배경색 약간 진하게 조정(#bae6fd), 새 글 상태(.is-new-mode) 녹색 테두리 하이라이트 정리 및 최신 BOM 동기화
+[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.15) / core.css(v1.2) / style.css(v6.05)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v6.04";
+  --v-style-css: "v6.05";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #f8fafc;
@@ -524,7 +524,7 @@ header.mac-window-header {
 }
 
 .post-row-item.active {
-  background-color: #dbeafe;
+  background-color: #bae6fd;
 }
 
 .post-row-item.shift-up {
@@ -907,24 +907,8 @@ header.mac-window-header {
   box-shadow: 0 0 0 1px #a7f3d0;
 }
 
-.meta-table-box.is-new-mode .meta-grid-table th {
-  background: #ecfdf5 !important;
-  color: #065f46 !important;
-}
-
 .badge-new-mode {
   display: none;
-  background: #10b981;
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 3px;
-  margin-left: 4px;
-}
-
-.meta-table-box.is-new-mode .badge-new-mode {
-  display: inline-block;
 }
 
 /* 8. API 메뉴 및 공통 모달 */
