@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.00): v7.00 메이저 판올림 및 내부 버전 변수(window._V_APP) · 최신 BOM 동기화
-[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.02)
+- app.js (v7.01): 단독 집중 모드 복귀 시 해당 창이 고정 헤더 아래 화면 중앙(창이 화면보다 길면 헤더 바로 아래 상단 정렬)으로 부드럽게 이동하도록 toggleFocusView 및 scrollSectionToCenter 추가, 최신 BOM 동기화
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.03)
 ========================================================================== */
 
-window._V_APP = "v7.00";
+window._V_APP = "v7.01";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -392,7 +392,35 @@ function toggleAllSections() {
   }
 }
 
+function scrollSectionToCenter(key) {
+  const container = document.querySelector('.container');
+  const sec = $('sec_' + key);
+  if (!container || !sec) return;
+
+  const header = document.querySelector('header.mac-window-header');
+  const headerH = header ? header.offsetHeight : 0;
+
+  const containerRect = container.getBoundingClientRect();
+  const secRect = sec.getBoundingClientRect();
+
+  const secTopInContainer = (secRect.top - containerRect.top) + container.scrollTop;
+  const visibleHeight = container.clientHeight - headerH;
+
+  let targetScrollTop;
+  if (sec.offsetHeight >= visibleHeight) {
+    targetScrollTop = secTopInContainer - headerH - 8;
+  } else {
+    targetScrollTop = secTopInContainer - headerH - (visibleHeight - sec.offsetHeight) / 2;
+  }
+
+  container.scrollTo({
+    top: Math.max(0, targetScrollTop),
+    behavior: 'smooth'
+  });
+}
+
 function toggleFocusView(key, manageHistory = true) {
+  const prevFocusedKey = currentFocusedKey;
   currentFocusedKey = executeToggleFocusView(
     key,
     ALL_SECTION_KEYS,
@@ -402,6 +430,15 @@ function toggleFocusView(key, manageHistory = true) {
     function() { resizeAllTextareas(); },
     null
   );
+
+  // 집중 모드에서 복귀한 경우 해당 창을 고정 헤더 아래 화면 중앙으로 부드럽게 이동
+  if (prevFocusedKey && !currentFocusedKey) {
+    requestAnimationFrame(function() {
+      requestAnimationFrame(function() {
+        scrollSectionToCenter(prevFocusedKey);
+      });
+    });
+  }
 }
 
 window.addEventListener('popstate', function() {
