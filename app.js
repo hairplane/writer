@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.13): '예비 문단 보관' 창 명칭 반영 및 '✨ AI 실행' 버튼을 'AI 결과' 헤더에서 'Prompt (to AI)' 헤더로 이동, 최신 BOM 동기화
-[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.13) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.14): '새 글 작성' 클릭 시 작성 글 목록 최상단에 새 글 항목(임시 ID/제목) 즉시 추가 및 선택·활성화, '선택 글 정보' 창 그대로 유지, 취소·이탈·필터 함정 방지 로직 반영 및 최신 BOM 동기화
+[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.14) / core.css(v1.2) / style.css(v6.04)
 ========================================================================== */
 
-window._V_APP = "v6.13";
+window._V_APP = "v6.14";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -38,6 +38,10 @@ const fieldState = {};
 SECTION_CONFIGS.forEach(function(c) {
   fieldMap[c.key] = c.id;
 });
+
+function isDraftPostId(id) {
+  return typeof id === 'string' && id.startsWith('DRAFT_');
+}
 
 // 0. 실시간 7개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
 function initBOMVersionDisplay() {
@@ -174,16 +178,60 @@ function recomputeDirtyState() {
   updateHeaderActionButtons();
 }
 
-// 0-3. 새 글 작성 모드 신규 글 생성 공통 헬퍼 (목록 1순위 등록 및 상태 초기화)
-function commitNewPostFromDraft(titleVal) {
-  currentPostId = "ID_" + new Date().getTime();
-  currentPostOrder = 1;
-
-  postListCache.forEach(function(p) {
-    if (p.순서 !== undefined && p.순서 !== "") {
-      p.순서 = Number(p.순서) + 1;
+// 0-3. 임시 새 글 항목 정리 및 정식 글 승격 헬퍼
+function cleanupTemporaryDraftPosts(excludeId) {
+  if (!Array.isArray(postListCache)) return;
+  let removed = false;
+  for (let i = postListCache.length - 1; i >= 0; i--) {
+    const pid = postListCache[i].ID || postListCache[i].id || '';
+    if (isDraftPostId(pid) && pid !== excludeId) {
+      postListCache.splice(i, 1);
+      removed = true;
     }
+  }
+  if (removed) {
+    postListCache.forEach(function(p, idx) {
+      p.순서 = idx + 1;
+    });
+  }
+}
+
+function ensureNewPostVisibleInList() {
+  if ($('statusFilter')) $('statusFilter').value = '전체';
+  if ($('category1Filter')) $('category1Filter').value = '전체';
+  if (typeof updateCategory2Options === 'function') updateCategory2Options('전체');
+  if ($('category2Filter')) $('category2Filter').value = '전체';
+
+  if (typeof filterOnlyImportant !== 'undefined' && filterOnlyImportant) {
+    filterOnlyImportant = false;
+    if ($('btnFilterImportant')) $('btnFilterImportant').classList.remove('active-star');
+  }
+  if (typeof filterOnlyHidden !== 'undefined' && filterOnlyHidden) {
+    filterOnlyHidden = false;
+    if ($('btnFilterHidden')) $('btnFilterHidden').classList.remove('active-hidden');
+  }
+}
+
+function syncDraftRowTitlePreview() {
+  if (!isNewPostMode || !isDraftPostId(currentPostId)) return;
+  const draftPost = postListCache.find(function(p) {
+    return (p.ID || p.id) === currentPostId;
   });
+  if (!draftPost) return;
+
+  const titleInputVal = $('essayTitleInput') ? $('essayTitleInput').value.trim() : '';
+  draftPost.제목 = titleInputVal || '(새 글)';
+  draftPost.title = draftPost.제목;
+  renderPostList();
+}
+
+function commitNewPostFromDraft(titleVal) {
+  const draftId = isDraftPostId(currentPostId) ? currentPostId : null;
+  cleanupTemporaryDraftPosts(draftId);
+
+  const finalId = "ID_" + new Date().getTime();
+  currentPostId = finalId;
+  currentPostOrder = 1;
 
   const statusVal = $('postStatusSelect') ? $('postStatusSelect').value : '구상중';
   const c1Val = $('postCategory1Select') ? ($('postCategory1Select').value.trim() || '미분류') : '미분류';
@@ -192,9 +240,9 @@ function commitNewPostFromDraft(titleVal) {
   const eDate = $('postEndDate') ? $('postEndDate').value.trim() : '';
   const summaryVal = $('postSummary') ? $('postSummary').value.trim() : '';
 
-  const newPostObj = {
-    ID: currentPostId,
-    id: currentPostId,
+  const builtObj = {
+    ID: finalId,
+    id: finalId,
     순서: 1,
     상황: statusVal,
     status: statusVal,
@@ -223,7 +271,20 @@ function commitNewPostFromDraft(titleVal) {
     보관글: $('savedSnippets') ? $('savedSnippets').value : ''
   };
 
-  postListCache.unshift(newPostObj);
+  const draftIdx = draftId
+    ? postListCache.findIndex(function(p) { return (p.ID || p.id) === draftId; })
+    : -1;
+
+  if (draftIdx !== -1) {
+    postListCache[draftIdx] = builtObj;
+  } else {
+    postListCache.unshift(builtObj);
+  }
+
+  postListCache.forEach(function(p, idx) {
+    p.순서 = idx + 1;
+  });
+
   currentPostStatus = statusVal;
   previousPostBackup = null;
   exitNewPostMode();
@@ -233,7 +294,7 @@ function commitNewPostFromDraft(titleVal) {
   populateMetaCategoryDropdowns(c1Val, c2Val);
   renderPostList();
 
-  return newPostObj;
+  return builtObj;
 }
 
 // 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치, Prompt 창에 '✨ AI 실행' 배치)
@@ -480,7 +541,7 @@ function saveFieldChanges(key) {
 
   const val = el.value;
 
-  if (isNewPostMode || !currentPostId) {
+  if (isNewPostMode || !currentPostId || isDraftPostId(currentPostId)) {
     commitNewPostFromDraft(titleVal);
   } else {
     const targetPost = postListCache.find(function(p) {
@@ -720,6 +781,7 @@ function applyMetaSnapshot(snapStr) {
     updateMetaIcons();
     syncEndDateFieldState();
     updateElapsedDays();
+    syncDraftRowTitlePreview();
   } catch (e) {
     console.error("[app.js] 메타 스냅샷 복원 실패:", e);
   }
@@ -735,6 +797,7 @@ function initMetaHistory() {
 function pushMetaHistory() {
   syncEndDateFieldState();
   updateElapsedDays();
+  syncDraftRowTitlePreview();
   const snap = getMetaSnapshot();
   if (metaHistory[metaHistory.length - 1] !== snap) {
     metaHistory.push(snap);
@@ -822,7 +885,7 @@ function applyMetaChanges() {
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
 
   // 💡 기존 글 편집 중 수정 사항이 전혀 없을 경우 불필요한 저장·전송 생략 및 인라인 피드백
-  if (!isNewPostMode && currentPostId && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
+  if (!isNewPostMode && currentPostId && !isDraftPostId(currentPostId) && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
     const btnApply = $('btn-meta-apply');
     if (btnApply) {
       const origText = '수정 내용 저장';
@@ -847,7 +910,7 @@ function applyMetaChanges() {
   const eDate = $('postEndDate').value.trim();
   const summaryVal = $('postSummary').value.trim();
 
-  if (isNewPostMode || !currentPostId) {
+  if (isNewPostMode || !currentPostId || isDraftPostId(currentPostId)) {
     commitNewPostFromDraft(titleVal);
   } else {
     const targetPost = postListCache.find(function(p) {
@@ -913,7 +976,7 @@ function applyMetaChanges() {
 
 // 3-1. '선택 글 삭제' 버튼: 현재 글 영구 삭제 처리
 function deleteCurrentPost() {
-  if (isNewPostMode || !currentPostId) {
+  if (isNewPostMode || !currentPostId || isDraftPostId(currentPostId)) {
     return showMacAlert('안내', '새 글 작성 중에는 삭제할 기존 글이 없습니다.');
   }
 
@@ -929,6 +992,9 @@ function deleteCurrentPost() {
 
       if (targetIdx !== -1) {
         postListCache.splice(targetIdx, 1);
+        postListCache.forEach(function(p, idx) {
+          p.순서 = idx + 1;
+        });
         localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(postListCache));
         if (typeof pushPostListHistory === 'function') pushPostListHistory();
         if (typeof populateCategoryFilters === 'function') populateCategoryFilters();
@@ -953,7 +1019,7 @@ function deleteCurrentPost() {
   );
 }
 
-// 4. 새 글 작성 모드 활성화 및 해제 (수정 중일 때 단일 이탈 모달 호출)
+// 4. 새 글 작성 모드 활성화 및 해제 (목록 최상단 새 글 행 즉시 추가·선택 및 함정 방지)
 function enterNewPostMode() {
   if (isDirty) {
     confirmExitWithoutSaving(function() {
@@ -965,17 +1031,59 @@ function enterNewPostMode() {
 }
 
 function startNewPostSetup() {
-  // 이미 새 글 작성 모드일 때는 최초 진입 시 백업해 둔 기존 글 참조를 보전
-  if (!isNewPostMode && currentPostId) {
+  // 기존 글에서 최초 진입할 때만 백업 보존 (임시 새 글은 제외)
+  if (!isNewPostMode && currentPostId && !isDraftPostId(currentPostId)) {
     previousPostBackup = postListCache.find(function(p) { return (p.ID || p.id) === currentPostId; }) || null;
   }
 
+  cleanupTemporaryDraftPosts(null);
+  ensureNewPostVisibleInList();
+
+  const tempDraftId = "DRAFT_" + new Date().getTime();
+  const todayStr = getTodayString();
+
   isNewPostMode = true;
-  currentPostId = null;
-  currentPostOrder = "";
+  currentPostId = tempDraftId;
+  currentPostOrder = 1;
   currentPostStatus = "구상중";
   currentPostImportant = "N";
   currentPostHidden = "N";
+
+  const draftRowItem = {
+    ID: tempDraftId,
+    id: tempDraftId,
+    순서: 1,
+    상황: "구상중",
+    status: "구상중",
+    중요: "N",
+    important: "N",
+    숨김: "N",
+    hidden: "N",
+    분류1: "미분류",
+    category1: "미분류",
+    분류2: "미분류",
+    category2: "미분류",
+    제목: "(새 글)",
+    title: "(새 글)",
+    작성시작일: todayStr,
+    startDate: todayStr,
+    작성완료일: "",
+    endDate: "",
+    요약: "",
+    summary: "",
+    글의구성: "",
+    완성글: "",
+    신규글: "",
+    글의의도: "",
+    요청내용: "",
+    AI수정글: "",
+    보관글: ""
+  };
+
+  postListCache.unshift(draftRowItem);
+  postListCache.forEach(function(p, idx) {
+    p.순서 = idx + 1;
+  });
 
   const metaBox = $('sec_meta');
   if (metaBox) metaBox.classList.add('is-new-mode');
@@ -986,7 +1094,7 @@ function startNewPostSetup() {
   if ($('essayTitleInput')) $('essayTitleInput').value = '';
   if ($('postStatusSelect')) $('postStatusSelect').value = '구상중';
   populateMetaCategoryDropdowns('미분류', '미분류');
-  if ($('postStartDate')) $('postStartDate').value = getTodayString();
+  if ($('postStartDate')) $('postStartDate').value = todayStr;
   if ($('postEndDate')) $('postEndDate').value = '';
   if ($('postSummary')) $('postSummary').value = '';
 
@@ -1006,6 +1114,9 @@ function startNewPostSetup() {
   renderPostList();
   isDirty = false;
   updateHeaderActionButtons();
+
+  const listRowsEl = $('list_postRows');
+  if (listRowsEl) listRowsEl.scrollTop = 0;
 }
 
 function exitNewPostMode() {
@@ -1019,10 +1130,13 @@ function exitNewPostMode() {
 
 // 5. 게시글 선택 및 로드
 function selectPost(post) {
+  const targetId = post.ID || post.id || '';
+  cleanupTemporaryDraftPosts(targetId);
+
   exitNewPostMode();
   previousPostBackup = null;
 
-  currentPostId = post.ID || post.id || '';
+  currentPostId = targetId;
   currentPostOrder = post.순서 !== undefined ? post.순서 : '';
   currentPostStatus = (post.상황 || post.status || '구상중').trim();
   currentPostImportant = String(post.중요 || post.important || 'N').trim().toUpperCase() === 'Y' ? 'Y' : 'N';
@@ -1073,7 +1187,7 @@ function saveWork(mode) {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
 
-  if (isNewPostMode || !currentPostId) {
+  if (isNewPostMode || !currentPostId || isDraftPostId(currentPostId)) {
     commitNewPostFromDraft(titleVal);
   }
 
@@ -1172,7 +1286,7 @@ function loadSavedData() {
   }
 }
 
-// 6-0. 헤더 '수정 취소' 버튼: 단일 이탈 모달 후 현재 글 원본 상태로 일괄 복원
+// 6-0. 헤더 '수정 취소' 버튼: 단일 이탈 모달 후 임시 새 글 제거 및 원본 상태로 일괄 복원
 function cancelWork() {
   if (!isDirty) {
     return showMacAlert('안내', '변경된 내용이 없습니다.');
@@ -1180,6 +1294,7 @@ function cancelWork() {
 
   confirmExitWithoutSaving(function() {
     if (isNewPostMode) {
+      cleanupTemporaryDraftPosts(null);
       const backupTarget = previousPostBackup;
       previousPostBackup = null;
       if (backupTarget) {
@@ -1232,6 +1347,7 @@ window.showMacConfirm = showMacConfirm;
 window.populateMetaCategoryDropdowns = populateMetaCategoryDropdowns;
 window.updateMetaCategory2Options = updateMetaCategory2Options;
 window.syncEndDateFieldState = syncEndDateFieldState;
+window.cleanupTemporaryDraftPosts = cleanupTemporaryDraftPosts;
 
 // 7. 메인 초기화 진입점
 window.addEventListener('DOMContentLoaded', function() {
