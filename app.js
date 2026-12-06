@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.00): 새 글 작성 시 제목 입력칸의 '(새 글)'을 실제 값(value) 대신 placeholder로 표시해 입력을 시작하면 즉시 사라지도록 개선(목록 행은 '(새 글)' 유지 및 빈 제목 저장 방지) 및 최신 BOM 동기화
-[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.17) / core.css(v1.2) / style.css(v6.05)
+- app.js (v7.00): v7.00 메이저 판올림 및 내부 버전 변수(window._V_APP) · 최신 BOM 동기화
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.02)
 ========================================================================== */
 
-window._V_APP = "v6.17";
+window._V_APP = "v7.00";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
