@@ -1,13 +1,13 @@
 /* ==========================================================================
-- style.css (v7.01): 옵션 2(구분선·소제목 바 강화) 적용 — 창 간 간격(gap)을 3px에서 10px으로 확대하고, 각 창 소제목 바에 진한 상단 구분선(2px solid #94a3b8)과 연한 슬레이트 배경(#f1f5f9)을 추가해 모바일 가로폭 손실 없이 경계 명확화
-[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.01)
+- style.css (v7.02): 옵션 1(카드형 패널 분리) 적용 — 앱 전체 배경(--bg-color)을 연회색(#eef2f6)으로 조정하고, 각 창(.post-list-box, .meta-table-box, .api-box, .editor-section)을 흰색 카드(#ffffff, 테두리, 둥근 모서리, 옅은 그림자, 내부 여백)로 분리해 경계 명확화
+[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.00) / core.css(v1.2) / style.css(v7.02)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.01";
+  --v-style-css: "v7.02";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
-  --bg-color: #f8fafc;
+  --bg-color: #eef2f6;
   --border-color: #cbd5e1;
   --border-light: #e2e8f0;
   --text-main: #0f172a;
@@ -44,7 +44,7 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   height: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -56,7 +56,7 @@ body {
 #editor-container {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 /* 2. Mac 모서리 2단 고정 헤더 (스크롤 시 신호등 줄까지 상단 고정) */
@@ -69,6 +69,7 @@ header.mac-window-header {
   background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
   border: 1px solid #cbd5e1;
   border-bottom: 2px solid #94a3b8;
+  border-radius: 6px;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
 }
 
@@ -250,6 +251,7 @@ header.mac-window-header {
   gap: 10px;
   padding: 5px 10px;
   background: #fafafa;
+  border-radius: 0 0 6px 6px;
   flex-wrap: wrap;
 }
 
@@ -303,18 +305,17 @@ header.mac-window-header {
   opacity: 0.7;
 }
 
-/* 3. 소제목 헤더 및 토글 버튼 (구분선·소제목 바 강화) */
+/* 3. 소제목 헤더 및 토글 버튼 (카드 내부 단정 스타일) */
 .post-list-header, .meta-table-header, .api-box-header, .section-header-line {
-  border-top: 2px solid #94a3b8;
-  border-bottom: 1px solid #cbd5e1;
-  background-color: #f1f5f9;
-  padding: 3px 6px;
-  border-radius: 3px 3px 0 0;
+  border-top: none;
+  border-bottom: 1px solid var(--border-light);
+  padding: 0 2px 4px 2px;
 }
 
 .header-collapsed-line {
-  border-top: 2px dashed #94a3b8;
-  background-color: #f8fafc;
+  border-top: none;
+  border-bottom: none;
+  padding: 0 2px;
 }
 
 .btn-section-toggle {
@@ -489,11 +490,17 @@ header.mac-window-header {
   color: #dc2626;
 }
 
-/* 6. 목록 카드 및 드래그/토글 컨트롤 */
+/* 6. 목록 카드 및 드래그/토글 컨트롤 (카드형 패널 분리) */
 .post-list-box, .meta-table-box, .api-box, .editor-section {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+  background-color: #ffffff;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 6px 8px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  box-sizing: border-box;
 }
 
 .post-list-content-wrap {
@@ -1193,6 +1200,9 @@ textarea.flat-textarea:focus {
 @media (max-width: 600px) {
   .container {
     padding: 6px 6px 20px;
+  }
+  .post-list-box, .meta-table-box, .api-box, .editor-section {
+    padding: 5px 6px;
   }
   .mac-modal-card {
     max-width: 290px;
