@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v6.15): '새 글 작성' 시 '선택 글 정보' 창을 기존과 동일하게 유지('새 글 작성 중' 배지·특수 테두리 제거 및 삭제 버튼 유지), 제목 입력칸에 '(새 글)' 표기 및 새 글 전용 상태·분기 단순화, 최신 BOM 동기화
-[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.15) / core.css(v1.2) / style.css(v6.04)
+- app.js (v6.16): 새 글 상태(isDraftPostId)일 때만 '선택 글 정보' 창(#sec_meta)에 녹색 테두리 하이라이트(.is-new-mode)를 켜고, 일반 글 선택·저장·취소·삭제 시 자동으로 끄는 syncNewModeHighlight() 연동 및 최신 BOM 동기화
+[BOM] index(v6.08) / core.js(v1.2) / sheet.js(v6.03) / api.js(v1.1) / app.js(v6.16) / core.css(v1.2) / style.css(v6.05)
 ========================================================================== */
 
-window._V_APP = "v6.15";
+window._V_APP = "v6.16";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -40,6 +40,12 @@ SECTION_CONFIGS.forEach(function(c) {
 
 function isDraftPostId(id) {
   return typeof id === 'string' && id.startsWith('DRAFT_');
+}
+
+function syncNewModeHighlight() {
+  const metaBox = $('sec_meta');
+  if (!metaBox) return;
+  metaBox.classList.toggle('is-new-mode', isDraftPostId(currentPostId));
 }
 
 // 0. 실시간 7개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
@@ -286,6 +292,7 @@ function commitNewPostFromDraft(titleVal) {
 
   currentPostStatus = statusVal;
   previousPostBackup = null;
+  syncNewModeHighlight();
 
   if (typeof pushPostListHistory === 'function') pushPostListHistory();
   if (typeof populateCategoryFilters === 'function') populateCategoryFilters();
@@ -1093,6 +1100,7 @@ function startNewPostSetup() {
   updateMetaIcons();
   syncEndDateFieldState();
   updateElapsedDays();
+  syncNewModeHighlight();
 
   SECTION_CONFIGS.forEach(function(cfg) {
     const el = $(cfg.id);
@@ -1148,6 +1156,7 @@ function selectPost(post) {
   updateMetaIcons();
   syncEndDateFieldState();
   updateElapsedDays();
+  syncNewModeHighlight();
 
   $('essayOutline').value  = post.글의구성 || post['글의 구성'] || post['글의\n구성'] || post.outline || '';
   $('completedText').value = post.완성글 || post['완성 글'] || post['완성\n글'] || post.completed || '';
@@ -1255,6 +1264,7 @@ function loadSavedData() {
     updateMetaIcons();
     syncEndDateFieldState();
     updateElapsedDays();
+    syncNewModeHighlight();
 
     SECTION_CONFIGS.forEach(function(cfg) {
       if (data[cfg.key]) $(cfg.id).value = data[cfg.key];
