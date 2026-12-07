@@ -1,5 +1,5 @@
-<!-- - index.html (v7.03): API 키 설정 창에 실시간 Gemini 모델 선택 드롭다운(#apiModelSelect) 및 목록 새로고침 버튼(#apiModelRefreshBtn) 행(#apiModelRow) 추가, api.js?v=1.8 캐시 쿼리 및 BOM 동기화 -->
-<!-- [BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.8) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06) -->
+<!-- - index.html (v7.04): 상단 고정 헤더 신호등 버튼(#dot_snippets) 순서를 '글의 흐름 구상'(#dot_outline) 바로 뒤로 이동, api.js?v=1.10·app.js?v=7.03 캐시 쿼리 및 BOM 동기화 -->
+<!-- [BOM] index(v7.04) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.03) / core.css(v1.2) / style.css(v7.06) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v7.03</span>
+          <span class="version-tag" title="모듈 로드 중...">v7.04</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -38,13 +38,13 @@
           <button type="button" id="dot_postList" class="traffic-btn tb-postList" title="작성 글 목록 토글"></button>
           <button type="button" id="dot_meta" class="traffic-btn tb-meta" title="선택 글 정보 표 토글"></button>
           <button type="button" id="dot_outline" class="traffic-btn tb-outline" title="글의 흐름 구상 토글"></button>
+          <button type="button" id="dot_snippets" class="traffic-btn tb-snippets" title="예비 문단 보관 토글"></button>
           <button type="button" id="dot_completed" class="traffic-btn tb-completed" title="완성 본문 토글"></button>
           <button type="button" id="dot_newDraft" class="traffic-btn tb-newDraft" title="추가 단락 토글"></button>
           <button type="button" id="dot_api" class="traffic-btn tb-api" title="API 키 설정 토글"></button>
           <button type="button" id="dot_intent" class="traffic-btn tb-intent" title="작성할 내용 (to AI) 토글"></button>
           <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="Prompt (to AI) 토글"></button>
           <button type="button" id="dot_aiRefined" class="traffic-btn tb-aiRefined" title="AI 결과 토글"></button>
-          <button type="button" id="dot_snippets" class="traffic-btn tb-snippets" title="예비 문단 보관 토글"></button>
         </div>
       </div>
     </header>
@@ -237,7 +237,7 @@
   <!-- 스크립트 로드 순서: 엔진 -> 시트 모듈 -> API 모듈 -> 메인 앱 -->
   <script src="core.js"></script>
   <script src="sheet.js?v=7.00"></script>
-  <script src="api.js?v=1.8"></script>
-  <script src="app.js?v=7.02"></script>
+  <script src="api.js?v=1.10"></script>
+  <script src="app.js?v=7.03"></script>
 </body>
 </html>
