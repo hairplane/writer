@@ -1,12 +1,13 @@
 /* ==========================================================================
-- api.js (v1.5): requestAiRefine()의 endpoint URL 문자열에 혼입된 마크다운 링크 구문을 제거해 정상 Gemini API 주소로 복구 및 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.5) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.6): 코드 복사 시 endpoint URL이 마크다운 링크로 자동 변환되는 현상을 원천 차단하기 위해 GEMINI_API_HOST 상수 분리 결합 적용 및 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.6) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.5";
+window._V_API = "v1.6";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
-const GEMINI_KEY_ISSUE_URL = "https://aistudio.google.com/app/apikey";
+const GEMINI_KEY_ISSUE_URL = "https://" + "aistudio.google.com/app/apikey";
+const GEMINI_API_HOST = "generativelanguage.googleapis.com";
 const GEMINI_MODEL = "gemini-2.5-flash";
 
 const AI_SYSTEM_INSTRUCTION = [
@@ -163,7 +164,7 @@ async function requestAiRefine() {
   }
 
   try {
-    const endpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
+    const endpoint = "https://" + GEMINI_API_HOST + "/v1beta/models/" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
