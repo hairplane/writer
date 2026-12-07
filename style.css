@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.07): 상단 신호등 버튼 3그룹(작성 글 목록~예비 문단 보관 파란색 계열, 글의 흐름 구상~추가 단락 빨간색 계열, API 키 설정~AI 결과 녹색 계열) 색상 재배치 및 그룹 간 구분 여백(.traffic-gap) 스타일 적용, --v-style-css: "v7.07" 및 최신 BOM 동기화
-[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.07)
+- style.css (v7.08): 폰트 크기·작성 글 목록 행 정렬·신호등 크기를 기존 사용감에 맞게 복구하면서 파랑·빨강·녹색 3그룹 및 그룹 간 여백(.traffic-gap) 유지, --v-style-css: "v7.08" 및 최신 BOM 동기화
+[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.08)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.07";
+  --v-style-css: "v7.08";
   --bg-page: #f4f5f7;
   --bg-surface: #ffffff;
   --bg-muted: #f8fafc;
@@ -27,15 +27,15 @@ html, body {
   background-color: var(--bg-page);
   color: var(--text-main);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
-  font-size: 13px;
-  line-height: 1.45;
+  font-size: 14px;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 .container {
   max-width: 100%;
   margin: 0 auto;
-  padding: 6px;
+  padding: 8px;
 }
 
 /* ==========================================================================
@@ -45,46 +45,46 @@ header.mac-window-header {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 6px 8px;
-  margin-bottom: 6px;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
 }
 
 .header-top-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 5px;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .header-title-wrap {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   position: relative;
   min-width: 0;
 }
 
 .header-title-wrap h1 {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 800;
   color: #0f172a;
   white-space: nowrap;
 }
 
 .version-tag {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #475569;
   background: #f1f5f9;
   border: 1px solid #cbd5e1;
   border-radius: 999px;
-  padding: 1px 6px;
+  padding: 1px 7px;
   cursor: pointer;
   user-select: none;
 }
@@ -95,14 +95,14 @@ header.mac-window-header {
   top: 100%;
   left: 0;
   margin-top: 4px;
-  width: 240px;
+  width: 245px;
   background: #ffffff;
   border: 1px solid #94a3b8;
   border-radius: 8px;
   padding: 8px 10px;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
   z-index: 200;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
 }
 
 .version-popover.show {
@@ -140,7 +140,7 @@ header.mac-window-header {
 .header-actions-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -148,9 +148,9 @@ header.mac-window-header {
   background: #2563eb;
   color: #ffffff;
   border: 1px solid #1d4ed8;
-  border-radius: 5px;
-  padding: 3px 8px;
-  font-size: 0.75rem;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -163,9 +163,9 @@ header.mac-window-header {
   background: #ffffff;
   color: #334155;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  padding: 3px 8px;
-  font-size: 0.75rem;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -178,10 +178,10 @@ header.mac-window-header {
   background: #f1f5f9;
   color: #475569;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  width: 22px;
-  height: 22px;
-  font-size: 0.75rem;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
@@ -198,17 +198,16 @@ header.mac-window-header {
 .header-toggle-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .btn-toggle-all {
   background: #e2e8f0;
   color: #1e293b;
   border: 1px solid #94a3b8;
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-size: 0.68rem;
+  border-radius: 5px;
+  padding: 2px 8px;
+  font-size: 0.74rem;
   font-weight: 800;
   cursor: pointer;
   flex-shrink: 0;
@@ -222,30 +221,31 @@ header.mac-window-header {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   flex: 1;
 }
 
 /* 신호등 그룹 간 빈 칸 여백 */
 .traffic-gap {
   display: inline-block;
-  width: 10px;
-  height: 12px;
+  width: 14px;
+  height: 16px;
   flex-shrink: 0;
 }
 
 .traffic-btn {
-  width: 13px;
-  height: 13px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   border: 1px solid rgba(15, 23, 42, 0.25);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.45);
   cursor: pointer;
   transition: transform 0.12s ease, opacity 0.15s ease;
   padding: 0;
 }
 
 .traffic-btn:hover {
-  transform: scale(1.18);
+  transform: scale(1.15);
 }
 
 /* 1그룹: 파란색 계열 (작성 글 목록 ~ 예비 문단 보관) */
@@ -273,9 +273,9 @@ header.mac-window-header {
 .editor-section {
   background: var(--bg-surface);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 7px 8px;
-  margin-bottom: 6px;
+  border-radius: 10px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
 }
 
 .meta-table-box.is-new-mode {
@@ -290,7 +290,7 @@ header.mac-window-header {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .post-list-title-wrap,
@@ -298,7 +298,7 @@ header.mac-window-header {
 .api-header-left {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   flex-wrap: wrap;
 }
@@ -306,18 +306,18 @@ header.mac-window-header {
 .section-header-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .btn-section-toggle {
-  width: 18px;
-  height: 18px;
-  border-radius: 4px;
+  width: 21px;
+  height: 21px;
+  border-radius: 5px;
   border: 1px solid #cbd5e1;
   background: #f8fafc;
   color: #334155;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   font-weight: 800;
   line-height: 1;
   cursor: pointer;
@@ -331,7 +331,7 @@ header.mac-window-header {
 }
 
 .section-title {
-  font-size: 0.84rem;
+  font-size: 0.92rem;
   font-weight: 800;
   color: #0f172a;
   cursor: pointer;
@@ -347,8 +347,8 @@ header.mac-window-header {
   color: #b45309;
   border: 1px solid #fcd34d;
   border-radius: 4px;
-  padding: 1px 5px;
-  font-size: 0.68rem;
+  padding: 1px 6px;
+  font-size: 0.72rem;
   font-weight: 800;
 }
 
@@ -362,30 +362,30 @@ header.mac-window-header {
 .post-filter-bar-compact {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 5px;
+  gap: 5px;
+  margin-bottom: 6px;
   flex-wrap: wrap;
 }
 
 .select-filter-compact {
-  height: 24px;
+  height: 28px;
   border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border-radius: 5px;
   background: #ffffff;
   color: #1e293b;
-  font-size: 0.74rem;
-  padding: 0 4px;
+  font-size: 0.8rem;
+  padding: 0 6px;
 }
 
 .btn-filter-icon {
-  height: 24px;
-  min-width: 24px;
-  padding: 0 5px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 6px;
   border: 1px solid #cbd5e1;
-  border-radius: 4px;
+  border-radius: 5px;
   background: #f8fafc;
   color: #334155;
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -403,22 +403,22 @@ header.mac-window-header {
 }
 
 .post-list-rows {
-  max-height: 150px;
+  max-height: 190px;
   overflow-y: auto;
   border: 1px solid var(--border-light);
-  border-radius: 6px;
+  border-radius: 7px;
   background: #f8fafc;
 }
 
 .post-row-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 4px 7px;
+  gap: 6px;
+  padding: 5px 8px;
   border-bottom: 1px solid #e2e8f0;
   cursor: pointer;
-  font-size: 0.78rem;
-  gap: 6px;
+  font-size: 0.85rem;
+  transition: transform 0.14s ease, background-color 0.14s ease;
 }
 
 .post-row-item:last-child {
@@ -429,32 +429,98 @@ header.mac-window-header {
   background: #eff6ff;
 }
 
-.post-row-item.is-selected {
+.post-row-item.active {
   background: #dbeafe;
   font-weight: 700;
 }
 
-.post-row-title {
+.post-row-item.shift-up {
+  transform: translateY(-6px);
+}
+
+.post-row-item.shift-down {
+  transform: translateY(6px);
+}
+
+.post-row-item.can-drop {
+  outline: 2px solid #16a34a;
+}
+
+.btn-star-toggle,
+.btn-hidden-toggle {
+  border: none;
+  background: transparent;
+  font-size: 0.9rem;
+  cursor: pointer;
+  padding: 0 2px;
+  flex-shrink: 0;
+}
+
+.btn-status-toggle {
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.btn-status-toggle.status-done {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+
+.btn-status-toggle.status-writing {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-color: #93c5fd;
+}
+
+.btn-status-toggle.status-plan {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.btn-status-toggle.status-pending {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.post-row-title-area {
   flex: 1;
   min-width: 0;
+}
+
+.post-row-title {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.85rem;
 }
 
-.post-row-meta {
-  font-size: 0.68rem;
+.drag-handle {
   color: #64748b;
+  font-size: 0.95rem;
+  cursor: grab;
+  padding: 0 3px;
   flex-shrink: 0;
+  user-select: none;
 }
 
 .btn-new-post {
   background: #0f172a;
   color: #ffffff;
   border: none;
-  border-radius: 5px;
-  padding: 3px 7px;
-  font-size: 0.72rem;
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -470,14 +536,14 @@ header.mac-window-header {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
 }
 
 .meta-grid-table th,
 .meta-grid-table td {
   border: 1px solid #cbd5e1;
-  padding: 3px 4px;
-  font-size: 0.75rem;
+  padding: 4px 5px;
+  font-size: 0.8rem;
   vertical-align: middle;
 }
 
@@ -495,10 +561,10 @@ header.mac-window-header {
   border: 1px solid transparent;
   background: transparent;
   color: #0f172a;
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   font-family: inherit;
-  padding: 1px 3px;
-  border-radius: 3px;
+  padding: 2px 4px;
+  border-radius: 4px;
 }
 
 .meta-grid-table input[type="text"]:focus,
@@ -511,19 +577,19 @@ header.mac-window-header {
 
 .meta-grid-table textarea {
   resize: vertical;
-  min-height: 36px;
+  min-height: 42px;
 }
 
 .meta-title-row-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .meta-title-icons {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   flex-shrink: 0;
 }
 
@@ -531,9 +597,9 @@ header.mac-window-header {
   background: #2563eb;
   color: #ffffff;
   border: none;
-  border-radius: 4px;
-  padding: 2px 7px;
-  font-size: 0.7rem;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -546,9 +612,9 @@ header.mac-window-header {
   background: #fff1f2;
   color: #be123c;
   border: 1px solid #fecdd3;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 0.7rem;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -561,9 +627,9 @@ header.mac-window-header {
    API 키 설정 섹션
    ========================================================================== */
 .api-status-badge {
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  padding: 1px 6px;
+  padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid #fde68a;
   background: #fef3c7;
@@ -573,30 +639,30 @@ header.mac-window-header {
 .api-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .api-row input[type="password"],
 .api-row input[type="text"] {
   flex: 1;
   min-width: 0;
-  height: 26px;
+  height: 30px;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  padding: 0 7px;
-  font-size: 0.78rem;
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 0.84rem;
   background: #ffffff;
   color: #0f172a;
 }
 
 .api-save-btn {
-  height: 26px;
-  padding: 0 9px;
+  height: 30px;
+  padding: 0 11px;
   border: none;
-  border-radius: 5px;
+  border-radius: 6px;
   background: #2563eb;
   color: #ffffff;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -620,10 +686,10 @@ header.mac-window-header {
 .flat-textarea {
   width: 100%;
   border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 0.84rem;
-  line-height: 1.55;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.92rem;
+  line-height: 1.6;
   color: #0f172a;
   background: #ffffff;
   resize: vertical;
@@ -641,11 +707,11 @@ header.mac-window-header {
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  margin-top: 4px;
+  margin-top: 5px;
 }
 
 .stat-info {
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   color: #64748b;
   font-weight: 600;
 }
@@ -653,16 +719,16 @@ header.mac-window-header {
 .restore-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .btn-restore-icon {
   background: #f8fafc;
   color: #334155;
   border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 0.7rem;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -676,9 +742,9 @@ header.mac-window-header {
   background: #f1f5f9;
   color: #1e293b;
   border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 2px 7px;
-  font-size: 0.7rem;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 0.76rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -719,7 +785,7 @@ body.mode-focus .api-box:not(.is-focused) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 16px;
   z-index: 999;
 }
 
@@ -729,11 +795,11 @@ body.mode-focus .api-box:not(.is-focused) {
 
 .mac-modal-card {
   width: 100%;
-  max-width: 340px;
+  max-width: 360px;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 12px 14px;
+  border-radius: 12px;
+  padding: 14px 16px;
   box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
 }
 
@@ -751,8 +817,8 @@ body.mode-focus .api-box:not(.is-focused) {
 }
 
 .mac-dot {
-  width: 9px;
-  height: 9px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   display: inline-block;
 }
@@ -762,16 +828,16 @@ body.mode-focus .api-box:not(.is-focused) {
 .mac-dot-green { background: #22c55e; }
 
 .modal-title {
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   font-weight: 800;
   color: #0f172a;
 }
 
 .modal-desc {
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: #334155;
   white-space: pre-line;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .modal-actions {
@@ -782,8 +848,8 @@ body.mode-focus .api-box:not(.is-focused) {
 
 .btn {
   border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 0.76rem;
+  padding: 5px 11px;
+  font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
   border: 1px solid transparent;
@@ -807,10 +873,10 @@ body.mode-focus .api-box:not(.is-focused) {
 
 @media (max-width: 480px) {
   .container {
-    padding: 4px;
+    padding: 6px;
   }
 
   .header-title-wrap h1 {
-    font-size: 0.88rem;
+    font-size: 0.96rem;
   }
 }
