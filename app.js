@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.01): 단독 집중 모드 복귀 시 해당 창이 고정 헤더 아래 화면 중앙(창이 화면보다 길면 헤더 바로 아래 상단 정렬)으로 부드럽게 이동하도록 toggleFocusView 및 scrollSectionToCenter 추가, 최신 BOM 동기화
-[BOM] index(v7.00) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.03)
+- app.js (v7.02): API 키 설정 단일 순환 버튼(#apiActionBtn) 이벤트 연결 및 구형 드롭다운·취소·삭제 리스너 정리, 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.2) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_APP = "v7.01";
+window._V_APP = "v7.02";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -1607,31 +1607,13 @@ window.addEventListener('DOMContentLoaded', function() {
   const titleApi = $('title_api');
   if (titleApi) titleApi.onclick = function() { toggleFocusView('api'); };
 
-  const apiSaveBtn = $('apiSaveBtn');
-  if (apiSaveBtn) apiSaveBtn.onclick = handleSaveButtonClick;
-
-  const apiCancelBtn = $('apiCancelBtn');
-  if (apiCancelBtn) apiCancelBtn.onclick = cancelKeyInput;
-
-  const apiDelBtn = $('apiDelBtn');
-  if (apiDelBtn) apiDelBtn.onclick = deleteApiKey;
-
-  const btnApiShared = $('btn-api-shared');
-  if (btnApiShared) btnApiShared.onclick = function() { selectKeyChoice('shared'); };
-
-  const btnApiPersonal = $('btn-api-personal');
-  if (btnApiPersonal) btnApiPersonal.onclick = function() { selectKeyChoice('personal'); };
+  const apiActionBtn = $('apiActionBtn');
+  if (apiActionBtn) apiActionBtn.onclick = handleApiActionClick;
 
   const apiKeyInput = $('apiKeyInput');
   if (apiKeyInput) apiKeyInput.oninput = checkKeyInputState;
 
   const closeGlobalPopovers = function(e) {
-    if (!e.target.closest('.api-save-btn') && !e.target.closest('.dropdown-content')) {
-      document.querySelectorAll(".dropdown-content.show").forEach(function(el) {
-        el.classList.remove('show');
-      });
-    }
-
     if (!e.target.closest('.version-tag') && !e.target.closest('.version-popover')) {
       const pop = $('versionPopover');
       if (pop && pop.classList.contains('show')) {
