@@ -1,14 +1,17 @@
 /* ==========================================================================
-- api.js (v1.7): GEMINI_MODEL을 종료된 gemini-2.5-flash에서 Gemini API 권장 최신 모델 gemini-3.5-flash-lite로 교체 및 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.7) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.8): 내 API 키로 사용 가능한 최신 Gemini 모델 목록을 실시간 조회해 #apiModelSelect에 채우는 기능(fetchAvailableGeminiModels) 및 선택 모델 로컬 저장 추가, 모델 종료·미지원 오류 발생 시 사용 가능한 최신 flash 모델로 자동 전환·재시도하는 폴백(Fallback) 안전장치 구현, 최신 BOM 동기화
+[BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.8) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.7";
+window._V_API = "v1.8";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
+const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
 const GEMINI_KEY_ISSUE_URL = "https://" + "aistudio.google.com/app/apikey";
 const GEMINI_API_HOST = "generativelanguage.googleapis.com";
-const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+let cachedAvailableModels = [];
 
 const AI_SYSTEM_INSTRUCTION = [
   "당신은 한국어 에세이·보고서 집필을 돕는 전문 편집자이자 글쓰기 파트너입니다.",
@@ -22,12 +25,151 @@ function getStoredApiKey() {
   return (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
 }
 
+function getSelectedGeminiModel() {
+  return (localStorage.getItem(API_MODEL_STORAGE_KEY) || DEFAULT_GEMINI_MODEL).trim();
+}
+
+function setSelectedGeminiModel(modelId) {
+  if (!modelId) return;
+  localStorage.setItem(API_MODEL_STORAGE_KEY, modelId);
+  const sel = $('apiModelSelect');
+  if (sel) sel.value = modelId;
+}
+
+// 모델 선택 드롭다운 및 새로고침 버튼 이벤트 1회 바인딩
+function bindApiModelEvents() {
+  const sel = $('apiModelSelect');
+  if (sel && !sel.dataset.bound) {
+    sel.dataset.bound = "1";
+    sel.onchange = function() {
+      setSelectedGeminiModel(this.value);
+    };
+  }
+
+  const refreshBtn = $('apiModelRefreshBtn');
+  if (refreshBtn && !refreshBtn.dataset.bound) {
+    refreshBtn.dataset.bound = "1";
+    refreshBtn.onclick = function() {
+      fetchAvailableGeminiModels(true);
+    };
+  }
+}
+
+// 사용 가능한 모델 중 가장 적합한 최신 flash 모델 추천
+function pickBestFallbackModel(models, excludeModelId) {
+  if (!Array.isArray(models) || models.length === 0) return null;
+  const candidates = models.filter(function(m) { return m.id !== excludeModelId; });
+  if (candidates.length === 0) return null;
+
+  const flashLite = candidates.find(function(m) { return /flash-lite/i.test(m.id); });
+  if (flashLite) return flashLite.id;
+
+  const flash = candidates.find(function(m) { return /flash/i.test(m.id); });
+  if (flash) return flash.id;
+
+  return candidates[0].id;
+}
+
+// 0. 내 API 키로 사용 가능한 최신 Gemini 모델 목록 실시간 조회
+async function fetchAvailableGeminiModels(showFeedback) {
+  const apiKey = getStoredApiKey();
+  const sel = $('apiModelSelect');
+  const refreshBtn = $('apiModelRefreshBtn');
+  if (!apiKey || !sel) return [];
+
+  if (refreshBtn) {
+    refreshBtn.disabled = true;
+    refreshBtn.innerText = "⏳";
+  }
+
+  try {
+    const listUrl = "https://" + GEMINI_API_HOST + "/v1beta/models?key=" + encodeURIComponent(apiKey);
+    const res = await fetch(listUrl);
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error((data && data.error && data.error.message) ? data.error.message : ("HTTP " + res.status));
+    }
+
+    const rawModels = Array.isArray(data.models) ? data.models : [];
+    const filtered = rawModels
+      .filter(function(m) {
+        const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+        const id = (m.name || "").replace(/^models\//, "");
+        return methods.includes("generateContent") &&
+          /^gemini-/i.test(id) &&
+          !/(embedding|tts|image|audio|aqa|robotics)/i.test(id);
+      })
+      .map(function(m) {
+        const id = (m.name || "").replace(/^models\//, "");
+        return {
+          id: id,
+          label: m.displayName ? (m.displayName + " (" + id + ")") : id
+        };
+      })
+      .sort(function(a, b) {
+        return b.id.localeCompare(a.id);
+      });
+
+    cachedAvailableModels = filtered;
+    sel.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = getSelectedGeminiModel();
+      opt.innerText = getSelectedGeminiModel();
+      sel.appendChild(opt);
+      return [];
+    }
+
+    filtered.forEach(function(item) {
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      opt.innerText = item.label;
+      sel.appendChild(opt);
+    });
+
+    const currentSaved = getSelectedGeminiModel();
+    const exists = filtered.some(function(item) { return item.id === currentSaved; });
+    if (exists) {
+      sel.value = currentSaved;
+    } else {
+      const best = pickBestFallbackModel(filtered, "") || filtered[0].id;
+      setSelectedGeminiModel(best);
+    }
+
+    if (showFeedback) {
+      showMacAlert("모델 목록 갱신", "사용 가능한 Gemini 모델 " + filtered.length + "개를 불러왔습니다.");
+    }
+    return filtered;
+  } catch (err) {
+    console.warn("[api.js] 모델 목록 조회 실패:", err);
+    if (sel.options.length === 0) {
+      const opt = document.createElement("option");
+      opt.value = getSelectedGeminiModel();
+      opt.innerText = getSelectedGeminiModel();
+      sel.appendChild(opt);
+    }
+    if (showFeedback) {
+      showMacAlert("조회 실패", "모델 목록을 불러오지 못했습니다.\n" + (err.message || err));
+    }
+    return [];
+  } finally {
+    if (refreshBtn) {
+      refreshBtn.disabled = false;
+      refreshBtn.innerText = "🔄";
+    }
+  }
+}
+
 // 1. API 키 설정 상태 UI 동기화
 function checkApiKeyStatus() {
+  bindApiModelEvents();
+
   const savedKey = getStoredApiKey();
   const badge = $('apiStatusBadge');
   const input = $('apiKeyInput');
   const btn = $('apiActionBtn');
+  const modelRow = $('apiModelRow');
   if (!badge || !input || !btn) return;
 
   if (savedKey) {
@@ -43,6 +185,13 @@ function checkApiKeyStatus() {
     btn.className = "api-save-btn api-del-btn";
     btn.style.display = "inline-flex";
     btn.title = "저장된 API 키 삭제";
+
+    if (modelRow) {
+      modelRow.style.display = "flex";
+      if (cachedAvailableModels.length === 0) {
+        fetchAvailableGeminiModels(false);
+      }
+    }
   } else {
     badge.innerText = "⚠️ 키 미설정 상태";
     badge.style.color = "#d97706";
@@ -53,6 +202,11 @@ function checkApiKeyStatus() {
     if (input.value === "••••••••••••••••••••") {
       input.value = "";
     }
+
+    if (modelRow) {
+      modelRow.style.display = "none";
+    }
+    cachedAvailableModels = [];
 
     checkKeyInputState();
   }
@@ -119,7 +273,51 @@ function handleApiActionClick() {
   showMacAlert("저장 완료", "개인 Gemini API 키가 안전하게 저장되었습니다.");
 }
 
-// 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시)
+// 4-0. 단일 모델 호출 내부 헬퍼
+async function callGeminiGenerateContent(apiKey, modelId, userMessage) {
+  const endpoint = "https://" + GEMINI_API_HOST + "/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(apiKey);
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: AI_SYSTEM_INSTRUCTION }]
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: userMessage }]
+        }
+      ]
+    })
+  });
+
+  const data = await response.json();
+  if (!response.ok) {
+    const errMsg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + response.status);
+    const err = new Error(errMsg);
+    err.status = response.status;
+    throw err;
+  }
+
+  const resultText = data &&
+    data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content &&
+    data.candidates[0].content.parts &&
+    data.candidates[0].content.parts[0] &&
+    data.candidates[0].content.parts[0].text
+    ? data.candidates[0].content.parts[0].text.trim()
+    : "";
+
+  if (!resultText) {
+    throw new Error("AI 응답에서 텍스트를 추출하지 못했습니다.");
+  }
+
+  return resultText;
+}
+
+// 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시 + 모델 종료 시 자동 폴백)
 async function requestAiRefine() {
   const apiKey = getStoredApiKey();
   if (!apiKey) {
@@ -164,41 +362,25 @@ async function requestAiRefine() {
   }
 
   try {
-    const endpoint = "https://" + GEMINI_API_HOST + "/v1beta/models/" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: AI_SYSTEM_INSTRUCTION }]
-        },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: userMessage }]
-          }
-        ]
-      })
-    });
+    let activeModel = getSelectedGeminiModel();
+    let resultText = "";
 
-    const data = await response.json();
-    if (!response.ok) {
-      const errMsg = (data && data.error && data.error.message) ? data.error.message : ("HTTP " + response.status);
-      throw new Error(errMsg);
-    }
+    try {
+      resultText = await callGeminiGenerateContent(apiKey, activeModel, userMessage);
+    } catch (firstErr) {
+      const msg = String(firstErr.message || "");
+      const isModelIssue = firstErr.status === 404 ||
+        /not found|no longer available|deprecated|not supported/i.test(msg);
 
-    const resultText = data &&
-      data.candidates &&
-      data.candidates[0] &&
-      data.candidates[0].content &&
-      data.candidates[0].content.parts &&
-      data.candidates[0].content.parts[0] &&
-      data.candidates[0].content.parts[0].text
-      ? data.candidates[0].content.parts[0].text.trim()
-      : "";
+      if (!isModelIssue) throw firstErr;
 
-    if (!resultText) {
-      throw new Error("AI 응답에서 텍스트를 추출하지 못했습니다.");
+      // 모델 종료/미지원 오류 시 최신 모델 목록을 조회해 자동 폴백 재시도
+      const freshModels = await fetchAvailableGeminiModels(false);
+      const fallbackModel = pickBestFallbackModel(freshModels, activeModel);
+      if (!fallbackModel) throw firstErr;
+
+      setSelectedGeminiModel(fallbackModel);
+      resultText = await callGeminiGenerateContent(apiKey, fallbackModel, userMessage);
     }
 
     // 'AI 결과' 창이 닫혀 있었다면 자동으로 펼침
