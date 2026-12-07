@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v1.2): 공용 키·드롭다운·취소/삭제 분리 로직을 제거하고 단일 순환 버튼(🔑 키 발급받기 -> 키 저장 -> 키 삭제) 구조로 전면 개편, alert/confirm을 Mac 스타일 커스텀 모달(showMacAlert, showMacConfirm)로 통일 및 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.2) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.3): core.css의 .api-del-btn 기본 숨김(display: none) 속성으로 인해 저장 완료 후 '키 삭제' 버튼이 사라지던 버그 수정(api-save-btn api-del-btn 병행 및 inline-flex 명시) 및 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.3) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.2";
+window._V_API = "v1.3";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const GEMINI_KEY_ISSUE_URL = "https://aistudio.google.com/app/apikey";
@@ -31,7 +31,8 @@ function checkApiKeyStatus() {
     input.disabled = true;
 
     btn.innerText = "키 삭제";
-    btn.className = "api-del-btn";
+    btn.className = "api-save-btn api-del-btn";
+    btn.style.display = "inline-flex";
     btn.title = "저장된 API 키 삭제";
   } else {
     badge.innerText = "⚠️ 키 미설정 상태";
@@ -56,6 +57,7 @@ function checkKeyInputState() {
   const btn = $('apiActionBtn');
   if (!input || !btn) return;
 
+  btn.style.display = "inline-flex";
   if (input.value.trim().length > 0) {
     btn.innerText = "키 저장";
     btn.className = "api-save-btn";
