@@ -1,14 +1,14 @@
 /* ==========================================================================
-- api.js (v1.6): 코드 복사 시 endpoint URL이 마크다운 링크로 자동 변환되는 현상을 원천 차단하기 위해 GEMINI_API_HOST 상수 분리 결합 적용 및 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.6) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.7): GEMINI_MODEL을 종료된 gemini-2.5-flash에서 Gemini API 권장 최신 모델 gemini-3.5-flash-lite로 교체 및 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.7) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.6";
+window._V_API = "v1.7";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const GEMINI_KEY_ISSUE_URL = "https://" + "aistudio.google.com/app/apikey";
 const GEMINI_API_HOST = "generativelanguage.googleapis.com";
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const AI_SYSTEM_INSTRUCTION = [
   "당신은 한국어 에세이·보고서 집필을 돕는 전문 편집자이자 글쓰기 파트너입니다.",
