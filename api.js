@@ -1,13 +1,21 @@
 /* ==========================================================================
-- api.js (v1.3): core.css의 .api-del-btn 기본 숨김(display: none) 속성으로 인해 저장 완료 후 '키 삭제' 버튼이 사라지던 버그 수정(api-save-btn api-del-btn 병행 및 inline-flex 명시) 및 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.3) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.4): 참고 자료 6개 창([제목]·[요약]·[글의 흐름 구상]·[완성 본문]·[추가 단락]·[작성할 내용]) 자동 조립 및 systemInstruction 기반 선택적 참고·순수 결과 출력 적용, Prompt 미입력 방어 및 결과 수신 시 'AI 결과' 창 자동 펼침 처리, 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.4) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.3";
+window._V_API = "v1.4";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const GEMINI_KEY_ISSUE_URL = "https://aistudio.google.com/app/apikey";
 const GEMINI_MODEL = "gemini-2.5-flash";
+
+const AI_SYSTEM_INSTRUCTION = [
+  "당신은 한국어 에세이·보고서 집필을 돕는 전문 편집자이자 글쓰기 파트너입니다.",
+  "사용자 메시지에는 현재 작업 중인 글의 [참고 자료]와 실행해야 할 [Prompt] 지시가 함께 제공됩니다.",
+  "1. 반드시 [Prompt]에서 지시하거나 언급한 창(항목)을 중심으로 작업하고, 지시와 무관한 다른 참고 자료는 무시하세요.",
+  "2. '알겠습니다', '요청하신 내용입니다' 같은 인사말, 서론, 부연 설명은 절대 붙이지 마세요.",
+  "3. [Prompt]에서 별도로 요청하지 않는 한 마크다운 기호(**, ##, ``` 등)를 쓰지 말고, 바로 복사해 붙여넣을 수 있는 순수 결과 텍스트만 출력하세요."
+].join("\n");
 
 function getStoredApiKey() {
   return (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
@@ -110,7 +118,7 @@ function handleApiActionClick() {
   showMacAlert("저장 완료", "개인 Gemini API 키가 안전하게 저장되었습니다.");
 }
 
-// 4. Gemini AI 실행 요청
+// 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시)
 async function requestAiRefine() {
   const apiKey = getStoredApiKey();
   if (!apiKey) {
@@ -119,23 +127,34 @@ async function requestAiRefine() {
   }
 
   const promptReq = $('promptReqText') ? $('promptReqText').value.trim() : "";
-  const intent = $('draftIntent') ? $('draftIntent').value.trim() : "";
-  const completed = $('completedText') ? $('completedText').value.trim() : "";
-  const newDraft = $('newDraftText') ? $('newDraftText').value.trim() : "";
-  const aiResultEl = $('aiRefinedText');
-
-  if (!promptReq && !intent && !newDraft && !completed) {
-    showMacAlert("입력 필요", "AI에게 전달할 요청 내용이나 글 본문을 입력해주세요.");
+  if (!promptReq) {
+    showMacAlert("Prompt 입력 필요", "'Prompt (to AI)' 창에 AI에게 지시할 작업 내용을 입력해주세요.");
     return;
   }
 
-  const parts = [];
-  if (completed) parts.push("[완성 본문]\n" + completed);
-  if (newDraft) parts.push("[추가 단락]\n" + newDraft);
-  if (intent) parts.push("[작성할 내용]\n" + intent);
-  if (promptReq) parts.push("[요청 사항]\n" + promptReq);
-  const fullPrompt = parts.join("\n\n---\n\n");
+  const refFields = [
+    { label: "제목", id: "essayTitleInput" },
+    { label: "요약", id: "postSummary" },
+    { label: "글의 흐름 구상", id: "essayOutline" },
+    { label: "완성 본문", id: "completedText" },
+    { label: "추가 단락", id: "newDraftText" },
+    { label: "작성할 내용", id: "draftIntent" }
+  ];
 
+  const refParts = [];
+  refFields.forEach(function(item) {
+    const el = $(item.id);
+    const val = el ? el.value.trim() : "";
+    if (val) {
+      refParts.push("[" + item.label + "]\n" + val);
+    }
+  });
+
+  const userMessage = refParts.length > 0
+    ? "[참고 자료]\n\n" + refParts.join("\n\n") + "\n\n---\n\n[Prompt]\n" + promptReq
+    : "[Prompt]\n" + promptReq;
+
+  const aiResultEl = $('aiRefinedText');
   const aiBtn = document.querySelector('.btn-ai-req');
   const origBtnText = aiBtn ? aiBtn.innerText : "✨ AI 실행";
   if (aiBtn) {
@@ -144,12 +163,20 @@ async function requestAiRefine() {
   }
 
   try {
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
+    const endpoint = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + GEMINI_MODEL + ":generateContent?key=" + encodeURIComponent(apiKey);
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: fullPrompt }] }]
+        systemInstruction: {
+          parts: [{ text: AI_SYSTEM_INSTRUCTION }]
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: userMessage }]
+          }
+        ]
       })
     });
 
@@ -171,6 +198,12 @@ async function requestAiRefine() {
 
     if (!resultText) {
       throw new Error("AI 응답에서 텍스트를 추출하지 못했습니다.");
+    }
+
+    // 'AI 결과' 창이 닫혀 있었다면 자동으로 펼침
+    const aiBody = $('body_aiRefined');
+    if (aiBody && aiBody.style.display === 'none' && typeof toggleSection === 'function') {
+      toggleSection('aiRefined');
     }
 
     if (aiResultEl) {
