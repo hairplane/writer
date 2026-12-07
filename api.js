@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v1.4): 참고 자료 6개 창([제목]·[요약]·[글의 흐름 구상]·[완성 본문]·[추가 단락]·[작성할 내용]) 자동 조립 및 systemInstruction 기반 선택적 참고·순수 결과 출력 적용, Prompt 미입력 방어 및 결과 수신 시 'AI 결과' 창 자동 펼침 처리, 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.4) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.5): requestAiRefine()의 endpoint URL 문자열에 혼입된 마크다운 링크 구문을 제거해 정상 Gemini API 주소로 복구 및 최신 BOM 동기화
+[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.5) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.4";
+window._V_API = "v1.5";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const GEMINI_KEY_ISSUE_URL = "https://aistudio.google.com/app/apikey";
