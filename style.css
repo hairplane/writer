@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.10): 방금 공유해 주신 원본 v7.06 기준을 그대로 유지하면서 신호등 각 그룹의 색상을 명암 차 없이 통일(1그룹 파란색 #2563eb, 2그룹 빨간색 #dc2626, 3그룹 녹색 #16a34a)하고 그룹 간 빈 칸(.traffic-gap) 적용, --v-style-css: "v7.10" 및 최신 BOM 동기화
-[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.10)
+- style.css (v7.11): 창이 닫혀 .traffic-btn.is-closed 상태가 되어도 명도·채도가 변하지 않도록 .traffic-btn.is-closed 스타일을 중립화해 그룹별 신호등 색상 유지, --v-style-css: "v7.11" 및 최신 BOM 동기화
+[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.11)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.10";
+  --v-style-css: "v7.11";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -318,9 +318,10 @@ header.mac-window-header {
   background-color: #16a34a;
 }
 
+/* 창이 닫혀도 신호등 색상 변화 없음 */
 .traffic-btn.is-closed {
-  filter: grayscale(0.5) brightness(0.85);
-  opacity: 0.7;
+  filter: none;
+  opacity: 1;
 }
 
 /* 3. 소제목 헤더 및 토글 버튼 (카드 내부 단정 스타일) */
