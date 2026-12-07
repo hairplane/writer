@@ -1,12 +1,13 @@
 /* ==========================================================================
-- api.js (v1.8): 내 API 키로 사용 가능한 최신 Gemini 모델 목록을 실시간 조회해 #apiModelSelect에 채우는 기능(fetchAvailableGeminiModels) 및 선택 모델 로컬 저장 추가, 모델 종료·미지원 오류 발생 시 사용 가능한 최신 flash 모델로 자동 전환·재시도하는 폴백(Fallback) 안전장치 구현, 최신 BOM 동기화
-[BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.8) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.10): 드롭다운(#apiModelSelect)을 무료 등급 권장 / 사용 가능과 유료 전용 / 무료 제한 두 optgroup으로 분리 표시하고, 실제 AI 실행 성공·할당량 오류(429·403) 결과를 localStorage에 자동 학습해 모델 그룹을 실시간 갱신하도록 구현, 최신 BOM 동기화
+[BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_API = "v1.8";
+window._V_API = "v1.10";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
+const API_MODEL_TIER_CACHE_KEY = "WRITER_STUDIO_GEMINI_MODEL_TIERS";
 const GEMINI_KEY_ISSUE_URL = "https://" + "aistudio.google.com/app/apikey";
 const GEMINI_API_HOST = "generativelanguage.googleapis.com";
 const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -36,6 +37,108 @@ function setSelectedGeminiModel(modelId) {
   if (sel) sel.value = modelId;
 }
 
+// 학습된 모델 등급 캐시 읽기/저장 ("free" | "paid")
+function getLearnedModelTiers() {
+  try {
+    const raw = localStorage.getItem(API_MODEL_TIER_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function getEffectiveModelTier(modelId) {
+  const learned = getLearnedModelTiers();
+  if (learned[modelId] === "free" || learned[modelId] === "paid") {
+    return learned[modelId];
+  }
+  // 초기 분류: flash-lite 계열은 무료 등급 권장, 나머지 상위·일반 모델은 유료/제한으로 분류
+  return /flash-lite/i.test(modelId) ? "free" : "paid";
+}
+
+function recordModelTierResult(modelId, tier) {
+  if (!modelId || (tier !== "free" && tier !== "paid")) return;
+  const learned = getLearnedModelTiers();
+  if (learned[modelId] === tier) return;
+
+  learned[modelId] = tier;
+  try {
+    localStorage.setItem(API_MODEL_TIER_CACHE_KEY, JSON.stringify(learned));
+  } catch (e) {
+    console.warn("[api.js] 모델 등급 학습 저장 실패:", e);
+  }
+
+  if (cachedAvailableModels.length > 0) {
+    renderGeminiModelOptions();
+  }
+}
+
+function getModelSortRank(modelId) {
+  if (/flash-lite/i.test(modelId)) return 1;
+  if (/flash/i.test(modelId)) return 2;
+  return 3;
+}
+
+// 드롭다운에 무료 권장 / 유료·제한 그룹 렌더링
+function renderGeminiModelOptions() {
+  const sel = $('apiModelSelect');
+  if (!sel) return;
+
+  const currentSaved = getSelectedGeminiModel();
+  sel.innerHTML = "";
+
+  if (!Array.isArray(cachedAvailableModels) || cachedAvailableModels.length === 0) {
+    const opt = document.createElement("option");
+    opt.value = currentSaved;
+    opt.innerText = currentSaved;
+    sel.appendChild(opt);
+    return;
+  }
+
+  const freeModels = [];
+  const paidModels = [];
+
+  cachedAvailableModels.forEach(function(item) {
+    if (getEffectiveModelTier(item.id) === "free") {
+      freeModels.push(item);
+    } else {
+      paidModels.push(item);
+    }
+  });
+
+  if (freeModels.length > 0) {
+    const freeGroup = document.createElement("optgroup");
+    freeGroup.label = "✅ 무료 등급 권장 / 사용 가능";
+    freeModels.forEach(function(item) {
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      opt.innerText = item.label;
+      freeGroup.appendChild(opt);
+    });
+    sel.appendChild(freeGroup);
+  }
+
+  if (paidModels.length > 0) {
+    const paidGroup = document.createElement("optgroup");
+    paidGroup.label = "💳 유료 전용 / 무료 제한";
+    paidModels.forEach(function(item) {
+      const opt = document.createElement("option");
+      opt.value = item.id;
+      opt.innerText = item.label + " [유료/제한]";
+      paidGroup.appendChild(opt);
+    });
+    sel.appendChild(paidGroup);
+  }
+
+  const exists = cachedAvailableModels.some(function(item) { return item.id === currentSaved; });
+  if (exists) {
+    sel.value = currentSaved;
+  } else {
+    const best = pickBestFallbackModel(cachedAvailableModels, "") || cachedAvailableModels[0].id;
+    setSelectedGeminiModel(best);
+  }
+}
+
 // 모델 선택 드롭다운 및 새로고침 버튼 이벤트 1회 바인딩
 function bindApiModelEvents() {
   const sel = $('apiModelSelect');
@@ -55,19 +158,30 @@ function bindApiModelEvents() {
   }
 }
 
-// 사용 가능한 모델 중 가장 적합한 최신 flash 모델 추천
+// 사용 가능한 모델 중 가장 적합한 무료 권장 / flash-lite 모델 추천
 function pickBestFallbackModel(models, excludeModelId) {
-  if (!Array.isArray(models) || models.length === 0) return null;
+  if (!Array.isArray(models) || models.length === 0) {
+    return excludeModelId !== DEFAULT_GEMINI_MODEL ? DEFAULT_GEMINI_MODEL : null;
+  }
+
   const candidates = models.filter(function(m) { return m.id !== excludeModelId; });
   if (candidates.length === 0) return null;
 
-  const flashLite = candidates.find(function(m) { return /flash-lite/i.test(m.id); });
+  const freeCandidates = candidates.filter(function(m) {
+    return getEffectiveModelTier(m.id) === "free";
+  });
+  const pool = freeCandidates.length > 0 ? freeCandidates : candidates;
+
+  const exactDefault = pool.find(function(m) { return m.id === DEFAULT_GEMINI_MODEL; });
+  if (exactDefault) return exactDefault.id;
+
+  const flashLite = pool.find(function(m) { return /flash-lite/i.test(m.id); });
   if (flashLite) return flashLite.id;
 
-  const flash = candidates.find(function(m) { return /flash/i.test(m.id); });
+  const flash = pool.find(function(m) { return /flash/i.test(m.id); });
   if (flash) return flash.id;
 
-  return candidates[0].id;
+  return pool[0].id;
 }
 
 // 0. 내 API 키로 사용 가능한 최신 Gemini 모델 목록 실시간 조회
@@ -97,7 +211,7 @@ async function fetchAvailableGeminiModels(showFeedback) {
         const id = (m.name || "").replace(/^models\//, "");
         return methods.includes("generateContent") &&
           /^gemini-/i.test(id) &&
-          !/(embedding|tts|image|audio|aqa|robotics)/i.test(id);
+          !/(embedding|tts|image|audio|aqa|robotics|computer-use|customtools|transcribe|omni)/i.test(id);
       })
       .map(function(m) {
         const id = (m.name || "").replace(/^models\//, "");
@@ -107,47 +221,27 @@ async function fetchAvailableGeminiModels(showFeedback) {
         };
       })
       .sort(function(a, b) {
+        const rankDiff = getModelSortRank(a.id) - getModelSortRank(b.id);
+        if (rankDiff !== 0) return rankDiff;
         return b.id.localeCompare(a.id);
       });
 
     cachedAvailableModels = filtered;
-    sel.innerHTML = "";
-
-    if (filtered.length === 0) {
-      const opt = document.createElement("option");
-      opt.value = getSelectedGeminiModel();
-      opt.innerText = getSelectedGeminiModel();
-      sel.appendChild(opt);
-      return [];
-    }
-
-    filtered.forEach(function(item) {
-      const opt = document.createElement("option");
-      opt.value = item.id;
-      opt.innerText = item.label;
-      sel.appendChild(opt);
-    });
-
-    const currentSaved = getSelectedGeminiModel();
-    const exists = filtered.some(function(item) { return item.id === currentSaved; });
-    if (exists) {
-      sel.value = currentSaved;
-    } else {
-      const best = pickBestFallbackModel(filtered, "") || filtered[0].id;
-      setSelectedGeminiModel(best);
-    }
+    renderGeminiModelOptions();
 
     if (showFeedback) {
-      showMacAlert("모델 목록 갱신", "사용 가능한 Gemini 모델 " + filtered.length + "개를 불러왔습니다.");
+      const freeCount = filtered.filter(function(m) { return getEffectiveModelTier(m.id) === "free"; }).length;
+      const paidCount = filtered.length - freeCount;
+      showMacAlert(
+        "모델 목록 갱신",
+        "총 " + filtered.length + "개 모델을 불러왔습니다.\n(무료 권장: " + freeCount + "개 / 유료·제한: " + paidCount + "개)"
+      );
     }
     return filtered;
   } catch (err) {
     console.warn("[api.js] 모델 목록 조회 실패:", err);
     if (sel.options.length === 0) {
-      const opt = document.createElement("option");
-      opt.value = getSelectedGeminiModel();
-      opt.innerText = getSelectedGeminiModel();
-      sel.appendChild(opt);
+      renderGeminiModelOptions();
     }
     if (showFeedback) {
       showMacAlert("조회 실패", "모델 목록을 불러오지 못했습니다.\n" + (err.message || err));
@@ -317,7 +411,7 @@ async function callGeminiGenerateContent(apiKey, modelId, userMessage) {
   return resultText;
 }
 
-// 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시 + 모델 종료 시 자동 폴백)
+// 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시 + 실행 결과 자동 학습 및 폴백)
 async function requestAiRefine() {
   const apiKey = getStoredApiKey();
   if (!apiKey) {
@@ -367,20 +461,46 @@ async function requestAiRefine() {
 
     try {
       resultText = await callGeminiGenerateContent(apiKey, activeModel, userMessage);
+      // 호출 성공 시 해당 모델을 '무료 권장 / 사용 가능' 그룹으로 자동 학습
+      recordModelTierResult(activeModel, "free");
     } catch (firstErr) {
       const msg = String(firstErr.message || "");
-      const isModelIssue = firstErr.status === 404 ||
+      const isQuotaOrPaid = firstErr.status === 429 ||
+        firstErr.status === 403 ||
+        /quota|limit|exceeded|billing|permission/i.test(msg);
+
+      if (isQuotaOrPaid) {
+        // 무료 등급 할당량 제한 오류 시 '유료 전용 / 무료 제한' 그룹으로 자동 학습
+        recordModelTierResult(activeModel, "paid");
+      }
+
+      const canFallback = isQuotaOrPaid ||
+        firstErr.status === 404 ||
+        firstErr.status === 400 ||
         /not found|no longer available|deprecated|not supported/i.test(msg);
 
-      if (!isModelIssue) throw firstErr;
+      if (!canFallback) throw firstErr;
 
-      // 모델 종료/미지원 오류 시 최신 모델 목록을 조회해 자동 폴백 재시도
-      const freshModels = await fetchAvailableGeminiModels(false);
-      const fallbackModel = pickBestFallbackModel(freshModels, activeModel);
-      if (!fallbackModel) throw firstErr;
+      // 사용 가능한 무료 권장 / flash-lite 모델로 자동 전환 재시도
+      const models = cachedAvailableModels.length > 0
+        ? cachedAvailableModels
+        : await fetchAvailableGeminiModels(false);
+      const fallbackModel = pickBestFallbackModel(models, activeModel);
+      if (!fallbackModel || fallbackModel === activeModel) throw firstErr;
 
-      setSelectedGeminiModel(fallbackModel);
       resultText = await callGeminiGenerateContent(apiKey, fallbackModel, userMessage);
+      recordModelTierResult(fallbackModel, "free");
+      setSelectedGeminiModel(fallbackModel);
+
+      const badge = $('apiStatusBadge');
+      if (badge) {
+        badge.innerText = "🔄 " + fallbackModel + " 자동 전환됨";
+        setTimeout(function() {
+          if (getStoredApiKey()) {
+            badge.innerText = "🔒 API 키 설정 완료";
+          }
+        }, 3500);
+      }
     }
 
     // 'AI 결과' 창이 닫혀 있었다면 자동으로 펼침
