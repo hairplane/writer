@@ -1,5 +1,5 @@
-<!-- - index.html (v7.01): 모바일·PC 캐시 즉시 반영을 위한 CSS/JS 캐시 방지 쿼리 갱신(style.css?v=7.06, app.js?v=7.01), 헤더 버전 뱃지(v7.01) 및 최신 BOM 동기화 -->
-<!-- [BOM] index(v7.01) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.1) / app.js(v7.01) / core.css(v1.2) / style.css(v7.06) -->
+<!-- - index.html (v7.02): API 키 설정 창의 제목 줄 열쇠 아이콘 및 공용/개인 드롭다운·취소·삭제 버튼 제거 후 단일 순환 버튼(#apiActionBtn)으로 단순화, api.js?v=1.2·app.js?v=7.02 캐시 쿼리 및 BOM 동기화 -->
+<!-- [BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.2) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v7.01</span>
+          <span class="version-tag" title="모듈 로드 중...">v7.02</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -195,26 +195,12 @@
           <button type="button" id="arrow_api" class="btn-section-toggle" title="열림/숨김">−</button>
           <span class="section-title" id="title_api" title="클릭 시 단독 집중 모드">API 키 설정</span>
           <span class="api-status-badge" id="apiStatusBadge">⚠️ 키 미설정 상태</span>
-          <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn-key-compact" title="Gemini 키 발급받기">🔑</a>
         </div>
       </div>
       <div class="api-content-wrap" id="body_api">
         <div class="api-row">
           <input type="password" id="apiKeyInput" placeholder="Google Gemini API Key 입력">
-          <div class="api-btn-group">
-            <div class="dropdown">
-              <button type="button" id="apiSaveBtn" class="api-save-btn">
-                <span id="apiSaveBtnText">키 설치하기</span>
-                <span id="dropdownArrow">▼</span>
-              </button>
-              <div id="apiDropdownMenu" class="dropdown-content">
-                <button type="button" id="btn-api-shared">공용 키 사용</button>
-                <button type="button" id="btn-api-personal">개인 키 등록</button>
-              </div>
-            </div>
-            <button type="button" id="apiCancelBtn" class="api-cancel-btn">취소</button>
-            <button type="button" id="apiDelBtn" class="api-del-btn">삭제</button>
-          </div>
+          <button type="button" id="apiActionBtn" class="api-save-btn">🔑 키 발급받기</button>
         </div>
       </div>
     </div>
@@ -246,7 +232,7 @@
   <!-- 스크립트 로드 순서: 엔진 -> 시트 모듈 -> API 모듈 -> 메인 앱 -->
   <script src="core.js"></script>
   <script src="sheet.js?v=7.00"></script>
-  <script src="api.js"></script>
-  <script src="app.js?v=7.01"></script>
+  <script src="api.js?v=1.2"></script>
+  <script src="app.js?v=7.02"></script>
 </body>
 </html>
