@@ -1,5 +1,5 @@
-<!-- - index.html (v7.02): API 키 설정 창의 제목 줄 열쇠 아이콘 및 공용/개인 드롭다운·취소·삭제 버튼 제거 후 단일 순환 버튼(#apiActionBtn)으로 단순화, api.js?v=1.2·app.js?v=7.02 캐시 쿼리 및 BOM 동기화 -->
-<!-- [BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.2) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06) -->
+<!-- - index.html (v7.03): API 키 설정 창에 실시간 Gemini 모델 선택 드롭다운(#apiModelSelect) 및 목록 새로고침 버튼(#apiModelRefreshBtn) 행(#apiModelRow) 추가, api.js?v=1.8 캐시 쿼리 및 BOM 동기화 -->
+<!-- [BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.8) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v7.02</span>
+          <span class="version-tag" title="모듈 로드 중...">v7.03</span>
           <!-- 클릭 시 펼쳐지는 실시간 7개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -202,6 +202,11 @@
           <input type="password" id="apiKeyInput" placeholder="Google Gemini API Key 입력">
           <button type="button" id="apiActionBtn" class="api-save-btn">🔑 키 발급받기</button>
         </div>
+        <div class="api-row" id="apiModelRow" style="margin-top: 5px; display: none;">
+          <span style="font-size: 0.76rem; font-weight: 700; color: #475569; white-space: nowrap;">모델</span>
+          <select id="apiModelSelect" class="select-filter-compact" style="height: 26px; font-size: 0.8rem; padding: 0 6px;" title="사용할 Gemini 모델 선택"></select>
+          <button type="button" id="apiModelRefreshBtn" class="btn-restore-icon" style="height: 26px; padding: 0 7px; font-size: 0.74rem;" title="사용 가능한 최신 모델 목록 새로고침">🔄</button>
+        </div>
       </div>
     </div>
 
@@ -232,7 +237,7 @@
   <!-- 스크립트 로드 순서: 엔진 -> 시트 모듈 -> API 모듈 -> 메인 앱 -->
   <script src="core.js"></script>
   <script src="sheet.js?v=7.00"></script>
-  <script src="api.js?v=1.2"></script>
+  <script src="api.js?v=1.8"></script>
   <script src="app.js?v=7.02"></script>
 </body>
 </html>
