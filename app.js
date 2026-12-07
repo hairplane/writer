@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.02): API 키 설정 단일 순환 버튼(#apiActionBtn) 이벤트 연결 및 구형 드롭다운·취소·삭제 리스너 정리, 최신 BOM 동기화
-[BOM] index(v7.02) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.2) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- app.js (v7.03): '예비 문단 보관'(snippets) 창을 '글의 흐름 구상'(outline) 바로 뒤로 이동하고 앱 시작 시 기본 접힘(executeToggleSection('snippets')) 상태로 초기화, 최신 BOM 동기화
+[BOM] index(v7.04) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.03) / core.css(v1.2) / style.css(v7.06)
 ========================================================================== */
 
-window._V_APP = "v7.02";
+window._V_APP = "v7.03";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -22,15 +22,15 @@ let metaSavedSnapshot = null;
 
 const SECTION_CONFIGS = [
   { key: 'outline',   id: 'essayOutline',   title: '글의 흐름 구상',      minH: 70,  stat: false, readTime: false, bullet: true,  sheetKey: '글의구성' },
+  { key: 'snippets',  id: 'savedSnippets',  title: '예비 문단 보관',      minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' },
   { key: 'completed', id: 'completedText',  title: '완성 본문',           minH: 120, stat: true,  readTime: true,  bullet: false, sheetKey: '완성글' },
   { key: 'newDraft',  id: 'newDraftText',   title: '추가 단락',           minH: 80,  stat: true,  readTime: true,  bullet: false, sheetKey: '신규글' },
   { key: 'intent',    id: 'draftIntent',    title: '작성할 내용 (to AI)', minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '글의의도' },
   { key: 'promptReq', id: 'promptReqText',  title: 'Prompt (to AI)',      minH: 50,  stat: true,  readTime: false, bullet: false, sheetKey: '요청내용' },
-  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 결과',             minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true },
-  { key: 'snippets',  id: 'savedSnippets',  title: '예비 문단 보관',      minH: 60,  stat: true,  readTime: false, bullet: true,  sheetKey: '보관글' }
+  { key: 'aiRefined', id: 'aiRefinedText',  title: 'AI 결과',             minH: 90,  stat: true,  readTime: true,  bullet: false, sheetKey: 'AI수정글', isAi: true }
 ];
 
-const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'completed', 'newDraft', 'api', 'intent', 'promptReq', 'aiRefined', 'snippets'];
+const ALL_SECTION_KEYS = ['postList', 'meta', 'outline', 'snippets', 'completed', 'newDraft', 'api', 'intent', 'promptReq', 'aiRefined'];
 
 const fieldMap = {};
 const fieldState = {};
@@ -1395,7 +1395,8 @@ window.cleanupTemporaryDraftPosts = cleanupTemporaryDraftPosts;
 // 7. 메인 초기화 진입점
 window.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
-  executeToggleSection('api'); // API 키 설정 창은 기본 닫힘 상태로 시작
+  executeToggleSection('snippets'); // 예비 문단 보관 창은 기본 닫힘 상태로 시작
+  executeToggleSection('api');      // API 키 설정 창은 기본 닫힘 상태로 시작
   initFieldStates();
   initMetaHistory();
   checkApiKeyStatus();
