@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.07): 잘 돌아가던 v7.06 기준을 그대로 유지한 채 신호등 3그룹(작성 글 목록~예비 문단 보관 파란색 계열, 글의 흐름 구상~추가 단락 빨간색 계열, API 키 설정~AI 결과 녹색 계열) 색상 및 그룹 사이 빈 칸(.traffic-gap)만 반영, --v-style-css: "v7.07" 및 최신 BOM 동기화
-[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.07)
+- style.css (v7.10): 방금 공유해 주신 원본 v7.06 기준을 그대로 유지하면서 신호등 각 그룹의 색상을 명암 차 없이 통일(1그룹 파란색 #2563eb, 2그룹 빨간색 #dc2626, 3그룹 녹색 #16a34a)하고 그룹 간 빈 칸(.traffic-gap) 적용, --v-style-css: "v7.10" 및 최신 BOM 동기화
+[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.10)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.07";
+  --v-style-css: "v7.10";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -296,21 +296,27 @@ header.mac-window-header {
   border: 0.5px solid rgba(0, 0, 0, 0.15);
 }
 
-/* 1그룹: 파란색 계열 (작성 글 목록 ~ 예비 문단 보관) */
-.tb-postList { background-color: #1d4ed8; }
-.tb-meta { background-color: #2563eb; }
-.tb-snippets { background-color: #3b82f6; }
+/* 1그룹: 파란색 통일 (작성 글 목록 ~ 예비 문단 보관) */
+.tb-postList,
+.tb-meta,
+.tb-snippets {
+  background-color: #2563eb;
+}
 
-/* 2그룹: 빨간색 계열 (글의 흐름 구상 ~ 추가 단락) */
-.tb-outline { background-color: #b91c1c; }
-.tb-completed { background-color: #dc2626; }
-.tb-newDraft { background-color: #ef4444; }
+/* 2그룹: 빨간색 통일 (글의 흐름 구상 ~ 추가 단락) */
+.tb-outline,
+.tb-completed,
+.tb-newDraft {
+  background-color: #dc2626;
+}
 
-/* 3그룹: 녹색 계열 (API 키 설정 ~ AI 결과) */
-.tb-api { background-color: #047857; }
-.tb-intent { background-color: #059669; }
-.tb-promptReq { background-color: #10b981; }
-.tb-aiRefined { background-color: #14b8a6; }
+/* 3그룹: 녹색 통일 (API 키 설정 ~ AI 결과) */
+.tb-api,
+.tb-intent,
+.tb-promptReq,
+.tb-aiRefined {
+  background-color: #16a34a;
+}
 
 .traffic-btn.is-closed {
   filter: grayscale(0.5) brightness(0.85);
