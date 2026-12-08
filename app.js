@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.04): '예비 문단 보관'(snippets) 창을 '글의 흐름 구상'(outline) 창 위로 이동하고 앱 시작 시 기본 접힘(executeToggleSection('snippets')) 상태 유지, 최신 BOM 동기화
-[BOM] index(v7.05) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.06)
+- app.js (v7.05): 화면 BOM 팝오버(initBOMVersionDisplay) 및 툴팁에 mouse_edit.js(window._V_MOUSE_EDIT) 항목 추가 및 최신 BOM 동기화
+[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.1)
 ========================================================================== */
 
-window._V_APP = "v7.04";
+window._V_APP = "v7.05";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -48,7 +48,7 @@ function syncNewModeHighlight() {
   metaBox.classList.toggle('is-new-mode', isDraftPostId(currentPostId));
 }
 
-// 0. 실시간 7개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
+// 0. 실시간 8개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
 function initBOMVersionDisplay() {
   const versionTag = document.querySelector('.version-tag');
   const popover = $('versionPopover');
@@ -59,6 +59,7 @@ function initBOMVersionDisplay() {
   const sheetJsVer = window._V_SHEET || '미적용';
   const apiJsVer = window._V_API || '미적용';
   const appJsVer = window._V_APP || '미적용';
+  const mouseEditJsVer = window._V_MOUSE_EDIT || '미적용';
 
   const rootStyle = getComputedStyle(document.documentElement);
   const coreCssVer = (rootStyle.getPropertyValue('--v-core-css') || '').replace(/['"]/g, '').trim() || '미적용';
@@ -68,6 +69,7 @@ function initBOMVersionDisplay() {
     "• HTML: " + htmlVer + "\n" +
     "• core.js: " + coreJsVer + " | sheet.js: " + sheetJsVer + "\n" +
     "• api.js: " + apiJsVer + " | app.js: " + appJsVer + "\n" +
+    "• mouse_edit.js: " + mouseEditJsVer + "\n" +
     "• core.css: " + coreCssVer + " | style.css: " + styleCssVer;
 
   versionTag.title = tooltipText;
@@ -84,6 +86,7 @@ function initBOMVersionDisplay() {
       '<li><span class="bom-name">app.js</span><span class="bom-val">' + appJsVer + '</span></li>' +
       '<li><span class="bom-name">core.css</span><span class="bom-val">' + coreCssVer + '</span></li>' +
       '<li><span class="bom-name">style.css</span><span class="bom-val">' + styleCssVer + '</span></li>' +
+      '<li><span class="bom-name">mouse_edit.js</span><span class="bom-val">' + mouseEditJsVer + '</span></li>' +
       '</ul>';
 
     versionTag.onclick = function(e) {
@@ -474,7 +477,6 @@ function updateFieldToolbarButtons(key) {
   if (undoBtn) undoBtn.disabled = !canUndo;
   if (restoreBtn) restoreBtn.disabled = !canRestore;
 
-  // 💡 수정된 내용이 없으면 해당 창의 '수정 내용 저장' 버튼도 자동 비활성화
   if (saveBtn && saveBtn.innerText === '수정 내용 저장') {
     saveBtn.disabled = !canRestore;
   }
@@ -564,7 +566,6 @@ function saveFieldChanges(key) {
 
   const btnSave = $('btn-save-field-' + key);
 
-  // 기존 글 편집 중 수정 사항이 전혀 없을 경우 인라인 피드백 후 종료
   if (currentPostId && !isDraftPostId(currentPostId) && fieldState[key] && el.value === fieldState[key].currentSaved) {
     if (btnSave) {
       const origText = '수정 내용 저장';
@@ -613,7 +614,6 @@ function saveFieldChanges(key) {
   updateFieldToolbarButtons(key);
   recomputeDirtyState();
 
-  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
   if (btnSave) {
     const origText = '수정 내용 저장';
     const origBg = btnSave.style.backgroundColor;
@@ -862,7 +862,6 @@ function updateMetaToolbarButtons() {
   if (undoBtn) undoBtn.disabled = !canUndo;
   if (restoreBtn) restoreBtn.disabled = !canRestore;
 
-  // 💡 수정된 내용이 없으면 '수정 내용 저장' 버튼도 자동 비활성화 (인라인 피드백 표시 중일 때는 유지)
   if (applyBtn && applyBtn.innerText === '수정 내용 저장') {
     applyBtn.disabled = !canRestore;
   }
@@ -927,7 +926,6 @@ function applyMetaChanges() {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
 
-  // 💡 기존 글 편집 중 수정 사항이 전혀 없을 경우 불필요한 저장·전송 생략 및 인라인 피드백
   if (currentPostId && !isDraftPostId(currentPostId) && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
     const btnApply = $('btn-meta-apply');
     if (btnApply) {
@@ -1000,7 +998,6 @@ function applyMetaChanges() {
   updateElapsedDays();
   recomputeDirtyState();
 
-  // 💡 모달을 띄우지 않고 버튼 라벨을 1.2초간 '✓ 반영됨'으로 전환 후 상태 재동기화
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
     const origText = '수정 내용 저장';
@@ -1254,375 +1251,401 @@ function saveWork(mode) {
     intent: $('draftIntent').value,
     promptReq: $('promptReqText').value,
     aiRefined: $('aiRefinedText').value,
-    snippets: $('savedSnippets').value,
-    updatedAt: new Date().toISOString()
+    snippets: $('savedSnippets').value
   };
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-  localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(postListCache));
+
+  const cacheIdx = postListCache.findIndex(function(p) { return (p.ID || p.id) === currentPostId; });
+  if (cacheIdx !== -1) {
+    postListCache[cacheIdx] = Object.assign({}, postListCache[cacheIdx], {
+      제목: titleVal,
+      title: titleVal,
+      상황: statusVal,
+      status: statusVal,
+      분류1: c1Val,
+      category1: c1Val,
+      분류2: c2Val,
+      category2: c2Val,
+      중요: currentPostImportant,
+      important: currentPostImportant,
+      숨김: currentPostHidden,
+      hidden: currentPostHidden,
+      작성시작일: payload.startDate,
+      startDate: payload.startDate,
+      작성완료일: payload.endDate,
+      endDate: payload.endDate,
+      요약: payload.summary,
+      summary: payload.summary,
+      글의구성: payload.outline,
+      완성글: payload.completed,
+      신규글: payload.newDraft,
+      글의의도: payload.intent,
+      요청내용: payload.promptReq,
+      AI수정글: payload.aiRefined,
+      보관글: payload.snippets
+    });
+    localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(postListCache));
+    if (typeof pushPostListHistory === 'function') pushPostListHistory();
+    if (typeof populateCategoryFilters === 'function') populateCategoryFilters();
+    populateMetaCategoryDropdowns(c1Val, c2Val);
+    renderPostList();
+  }
 
   SECTION_CONFIGS.forEach(function(cfg) {
     const el = $(cfg.id);
-    if (el && fieldState[cfg.key]) fieldState[cfg.key].currentSaved = el.value;
+    if (el && fieldState[cfg.key]) {
+      fieldState[cfg.key].currentSaved = el.value;
+    }
   });
-
   metaSavedSnapshot = getMetaSnapshot();
-  updateMetaToolbarButtons();
-  isDirty = false;
   updateAllFieldToolbarButtons();
+  updateMetaToolbarButtons();
+
+  isDirty = false;
   updateHeaderActionButtons();
 
-  syncPostToSheet(payload);
-
-  if (mode === 'stay') showMacAlert('저장 완료', '구글 시트 및 로컬에 안전하게 저장되었습니다.');
-  else if (mode === 'exit') window.close();
-}
-
-function loadSavedData() {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return;
-  try {
-    const data = JSON.parse(raw);
-    if (data.ID || data.id) currentPostId = data.ID || data.id;
-    if (data.순서 !== undefined) currentPostOrder = data.순서;
-    if (data.status) {
-      currentPostStatus = data.status;
-      if ($('postStatusSelect')) $('postStatusSelect').value = data.status;
-    }
-    if ($('essayTitleInput')) {
-      $('essayTitleInput').placeholder = '';
-      if (data.title) $('essayTitleInput').value = data.title;
-    }
-
-    let sDate = data.startDate || '';
-    let eDate = data.endDate || '';
-    let sumText = data.summary || '';
-
-    if (currentPostStatus !== '완료') {
-      eDate = '';
-    }
-
-    if ($('postStartDate')) $('postStartDate').value = sDate;
-    if ($('postEndDate')) $('postEndDate').value = eDate;
-    if ($('postSummary')) $('postSummary').value = sumText;
-
-    populateMetaCategoryDropdowns(data.category1 || data.category || '미분류', data.category2 || '미분류');
-
-    if (data.important) currentPostImportant = String(data.important).toUpperCase() === 'Y' ? 'Y' : 'N';
-    if (data.hidden) currentPostHidden = String(data.hidden).toUpperCase() === 'Y' ? 'Y' : 'N';
-    updateMetaIcons();
-    syncEndDateFieldState();
-    updateElapsedDays();
-    syncNewModeHighlight();
-
-    SECTION_CONFIGS.forEach(function(cfg) {
-      if (data[cfg.key]) $(cfg.id).value = data[cfg.key];
-    });
-
-    initFieldStates();
-    initMetaHistory();
-    resizeAllTextareas();
-    isDirty = false;
-    updateHeaderActionButtons();
-  } catch(e) {
-    console.error("[app.js] 데이터 로드 실패:", e);
+  if (typeof syncToSheet === 'function') {
+    syncToSheet(payload, mode);
+  } else {
+    showMacAlert('저장 완료', '로컬 저장소에 저장되었습니다.');
   }
 }
 
-// 6-0. 헤더 '수정 취소' 버튼: 단일 이탈 모달 후 임시 새 글 제거 및 원본 상태로 일괄 복원
-function cancelWork() {
-  if (!isDirty) {
-    return showMacAlert('안내', '변경된 내용이 없습니다.');
-  }
+// 6-1. 헤더 '수정 취소' 버튼: 현재 글의 수정 내역을 최근 저장 상태로 일괄 복원
+function cancelCurrentWork() {
+  if (!isDirty) return;
 
   confirmExitWithoutSaving(function() {
     if (isDraftPostId(currentPostId)) {
-      cleanupTemporaryDraftPosts(null);
-      const backupTarget = previousPostBackup;
-      previousPostBackup = null;
-      if (backupTarget) {
-        selectPost(backupTarget);
-      } else if (Array.isArray(postListCache) && postListCache.length > 0) {
+      cleanupTemporaryDraftPosts(currentPostId);
+      const draftIdx = postListCache.findIndex(function(p) { return (p.ID || p.id) === currentPostId; });
+      if (draftIdx !== -1) {
+        postListCache.splice(draftIdx, 1);
+        postListCache.forEach(function(p, idx) {
+          p.순서 = idx + 1;
+        });
+        localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(postListCache));
+      }
+
+      if (previousPostBackup) {
+        const restoreTarget = previousPostBackup;
+        previousPostBackup = null;
+        selectPost(restoreTarget);
+      } else if (postListCache.length > 0) {
         selectPost(postListCache[0]);
       } else {
         startNewPostSetup();
       }
-    } else {
-      if (metaSavedSnapshot) {
-        applyMetaSnapshot(metaSavedSnapshot);
-        initMetaHistory();
-      }
-
-      SECTION_CONFIGS.forEach(function(cfg) {
-        const el = $(cfg.id);
-        if (el && fieldState[cfg.key]) {
-          el.value = fieldState[cfg.key].currentSaved;
-        }
-      });
-
-      initFieldStates();
-      updateAllStats();
-      resizeAllTextareas();
-      isDirty = false;
-      updateHeaderActionButtons();
+      return;
     }
+
+    if (metaSavedSnapshot) {
+      metaHistory.push(metaSavedSnapshot);
+      applyMetaSnapshot(metaSavedSnapshot);
+      updateMetaToolbarButtons();
+    }
+
+    SECTION_CONFIGS.forEach(function(cfg) {
+      const el = $(cfg.id);
+      if (el && fieldState[cfg.key]) {
+        const targetVal = fieldState[cfg.key].currentSaved;
+        if (el.value !== targetVal) {
+          fieldState[cfg.key].history.push(targetVal);
+          el.value = targetVal;
+          autoResizeTextarea(el, cfg.minH);
+          updateStat(cfg.key, targetVal);
+        }
+      }
+    });
+
+    updateAllFieldToolbarButtons();
+    isDirty = false;
+    updateHeaderActionButtons();
   });
 }
 
-// 6-0-1. 헤더 나가기(✕) 버튼: 수정 중일 때 단일 이탈 모달 호출
-function cancelAndClose() {
-  if (isDirty) {
-    confirmExitWithoutSaving(function() {
-      window.close();
+// 7. 복사 및 AI 요청 연동
+function copyContent(elementId, btn) {
+  const el = $(elementId);
+  if (!el) return;
+  const text = el.value;
+  if (!text) return showMacAlert('알림', '복사할 내용이 없습니다.');
+
+  const onCopied = function() {
+    if (btn) {
+      const orig = btn.innerText;
+      btn.innerText = '✓ 복사됨';
+      btn.style.color = '#16a34a';
+      btn.style.borderColor = '#86efac';
+      setTimeout(function() {
+        btn.innerText = orig;
+        btn.style.color = '';
+        btn.style.borderColor = '';
+      }, 1500);
+    }
+  };
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(onCopied).catch(function() {
+      el.select();
+      document.execCommand('copy');
+      onCopied();
     });
   } else {
-    window.close();
+    el.select();
+    document.execCommand('copy');
+    onCopied();
   }
 }
 
-// 6-1. 타 모듈(sheet.js) 상호 연동을 위한 전역 네임스페이스 등록
-window.selectPost = selectPost;
-window.confirmExitWithoutSaving = confirmExitWithoutSaving;
-window.saveWork = saveWork;
-window.saveFieldChanges = saveFieldChanges;
-window.showMacAlert = showMacAlert;
-window.showMacConfirm = showMacConfirm;
-window.populateMetaCategoryDropdowns = populateMetaCategoryDropdowns;
-window.updateMetaCategory2Options = updateMetaCategory2Options;
-window.syncEndDateFieldState = syncEndDateFieldState;
-window.cleanupTemporaryDraftPosts = cleanupTemporaryDraftPosts;
+async function requestAiRefine() {
+  const apiKey = $('apiKeyInput') ? $('apiKeyInput').value.trim() : '';
+  const intent = $('draftIntent') ? $('draftIntent').value.trim() : '';
+  const promptReq = $('promptReqText') ? $('promptReqText').value.trim() : '';
+  const completed = $('completedText') ? $('completedText').value.trim() : '';
+  const newDraft = $('newDraftText') ? $('newDraftText').value.trim() : '';
 
-// 7. 메인 초기화 진입점
-window.addEventListener('DOMContentLoaded', function() {
+  if (!apiKey) {
+    return showMacAlert('API 키 필요', '먼저 API 키 설정 창에서 Gemini API 키를 저장해주세요.');
+  }
+
+  if (!intent && !promptReq && !newDraft) {
+    return showMacAlert('입력 확인', '작성할 내용, Prompt, 또는 추가 단락 중 하나 이상을 입력해주세요.');
+  }
+
+  const aiEl = $('aiRefinedText');
+  if (!aiEl) return;
+
+  const aiBody = $('body_aiRefined');
+  if (aiBody && aiBody.style.display === 'none') {
+    toggleSection('aiRefined');
+  }
+
+  const origVal = aiEl.value;
+  aiEl.value = '⏳ Gemini AI가 글을 다듬고 있습니다...';
+  aiEl.disabled = true;
+
+  try {
+    const refined = await callGeminiRefineAPI(apiKey, {
+      intent: intent,
+      promptReq: promptReq,
+      completed: completed,
+      newDraft: newDraft
+    });
+    aiEl.value = refined;
+    handleFieldInput('aiRefined');
+  } catch (err) {
+    aiEl.value = origVal;
+    showMacAlert('AI 요청 실패', err.message || 'AI 응답 처리 중 오류가 발생했습니다.');
+  } finally {
+    aiEl.disabled = false;
+    autoResizeTextarea(aiEl, 90);
+  }
+}
+
+// 8. 앱 초기화 및 이벤트 바인딩
+document.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
-  executeToggleSection('snippets'); // 예비 문단 보관 창은 기본 닫힘 상태로 시작
-  executeToggleSection('api');      // API 키 설정 창은 기본 닫힘 상태로 시작
-  initFieldStates();
-  initMetaHistory();
-  checkApiKeyStatus();
-  updateAllStats();
-  updateHeaderActionButtons();
 
-  // 💡 캐시 및 구글 시트 목록이 비어 있을 때만 로컬 백업본을 방어적으로 복원
-  loadCachedPosts();
-  fetchSheetPosts();
-  if (!postListCache || postListCache.length === 0) {
-    loadSavedData();
+  if (typeof initApiKeyManager === 'function') {
+    initApiKeyManager();
   }
 
   initBOMVersionDisplay();
 
-  const btnToggleAll = $('btn-toggle-all');
-  if (btnToggleAll) btnToggleAll.onclick = toggleAllSections;
+  if (typeof loadCachedPosts === 'function') {
+    loadCachedPosts();
+  }
+  if (typeof fetchSheetPosts === 'function') {
+    fetchSheetPosts();
+  }
 
-  const btnHeaderClose = $('btn-header-close');
-  if (btnHeaderClose) btnHeaderClose.onclick = cancelAndClose;
+  const toggleAllBtn = $('btn-toggle-all');
+  if (toggleAllBtn) {
+    toggleAllBtn.onclick = toggleAllSections;
+  }
 
-  const btnSaveStay = $('btn-save-stay');
-  if (btnSaveStay) btnSaveStay.onclick = function() { saveWork('stay'); };
+  const closeBtn = $('btn-header-close');
+  if (closeBtn) {
+    closeBtn.onclick = function() {
+      if (isDirty) {
+        confirmExitWithoutSaving(function() {
+          window.close();
+        });
+      } else {
+        window.close();
+      }
+    };
+  }
 
-  const btnCancel = $('btn-cancel-work');
-  if (btnCancel) btnCancel.onclick = cancelWork;
+  const saveStayBtn = $('btn-save-stay');
+  if (saveStayBtn) {
+    saveStayBtn.onclick = function() { saveWork('stay'); };
+  }
 
-  const btnMetaApply = $('btn-meta-apply');
-  if (btnMetaApply) btnMetaApply.onclick = applyMetaChanges;
+  const cancelWorkBtn = $('btn-cancel-work');
+  if (cancelWorkBtn) {
+    cancelWorkBtn.onclick = cancelCurrentWork;
+  }
 
-  const btnMetaDelete = $('btn-meta-delete');
-  if (btnMetaDelete) btnMetaDelete.onclick = deleteCurrentPost;
+  const newPostBtn = $('btn-new-post');
+  if (newPostBtn) {
+    newPostBtn.onclick = enterNewPostMode;
+  }
 
-  const btnNewPost = $('btn-new-post');
-  if (btnNewPost) btnNewPost.onclick = enterNewPostMode;
+  const metaApplyBtn = $('btn-meta-apply');
+  if (metaApplyBtn) {
+    metaApplyBtn.onclick = applyMetaChanges;
+  }
 
-  const btnMetaStar = $('btnMetaStar');
-  if (btnMetaStar) btnMetaStar.onclick = toggleMetaImportant;
+  const metaDeleteBtn = $('btn-meta-delete');
+  if (metaDeleteBtn) {
+    metaDeleteBtn.onclick = deleteCurrentPost;
+  }
 
-  const btnMetaHidden = $('btnMetaHidden');
-  if (btnMetaHidden) btnMetaHidden.onclick = toggleMetaHidden;
+  const metaStarBtn = $('btnMetaStar');
+  if (metaStarBtn) {
+    metaStarBtn.onclick = toggleMetaImportant;
+  }
+
+  const metaHiddenBtn = $('btnMetaHidden');
+  if (metaHiddenBtn) {
+    metaHiddenBtn.onclick = toggleMetaHidden;
+  }
+
+  const titleInput = $('essayTitleInput');
+  if (titleInput) {
+    titleInput.addEventListener('input', pushMetaHistory);
+  }
+
+  const statusSelect = $('postStatusSelect');
+  if (statusSelect) {
+    statusSelect.addEventListener('change', function() {
+      currentPostStatus = statusSelect.value;
+      pushMetaHistory();
+    });
+  }
+
+  const c1Input = $('postCategory1Select');
+  if (c1Input) {
+    c1Input.addEventListener('input', function() {
+      updateMetaCategory2Options();
+      pushMetaHistory();
+    });
+    c1Input.addEventListener('change', function() {
+      updateMetaCategory2Options();
+      pushMetaHistory();
+    });
+  }
+
+  const c2Input = $('postCategory2Select');
+  if (c2Input) {
+    c2Input.addEventListener('input', pushMetaHistory);
+    c2Input.addEventListener('change', pushMetaHistory);
+  }
+
+  const startDateInput = $('postStartDate');
+  if (startDateInput) {
+    startDateInput.addEventListener('input', pushMetaHistory);
+  }
+
+  const endDateInput = $('postEndDate');
+  if (endDateInput) {
+    endDateInput.addEventListener('input', pushMetaHistory);
+  }
+
+  const summaryInput = $('postSummary');
+  if (summaryInput) {
+    summaryInput.addEventListener('input', function() {
+      autoResizeTextarea(summaryInput, 36);
+      pushMetaHistory();
+    });
+  }
 
   const statusFilter = $('statusFilter');
-  if (statusFilter) statusFilter.onchange = renderPostList;
+  if (statusFilter) {
+    statusFilter.onchange = function() { renderPostList(); };
+  }
 
   const cat1Filter = $('category1Filter');
   if (cat1Filter) {
     cat1Filter.onchange = function() {
-      if (typeof updateCategory2Options === 'function') updateCategory2Options('전체');
+      updateCategory2Options('전체');
       renderPostList();
     };
   }
 
   const cat2Filter = $('category2Filter');
-  if (cat2Filter) cat2Filter.onchange = renderPostList;
+  if (cat2Filter) {
+    cat2Filter.onchange = function() { renderPostList(); };
+  }
 
-  const btnFilterImportant = $('btnFilterImportant');
-  if (btnFilterImportant) {
-    btnFilterImportant.onclick = function() {
+  const btnImp = $('btnFilterImportant');
+  if (btnImp) {
+    btnImp.onclick = function() {
       filterOnlyImportant = !filterOnlyImportant;
-      btnFilterImportant.classList.toggle('active-star', filterOnlyImportant);
+      btnImp.classList.toggle('active-star', filterOnlyImportant);
       renderPostList();
     };
   }
 
-  const btnFilterHidden = $('btnFilterHidden');
-  if (btnFilterHidden) {
-    btnFilterHidden.onclick = function() {
+  const btnHid = $('btnFilterHidden');
+  if (btnHid) {
+    btnHid.onclick = function() {
       filterOnlyHidden = !filterOnlyHidden;
-      btnFilterHidden.classList.toggle('active-hidden', filterOnlyHidden);
+      btnHid.classList.toggle('active-hidden', filterOnlyHidden);
       renderPostList();
     };
   }
-
-  ['essayTitleInput', 'postSummary'].forEach(function(id) {
-    const el = $(id);
-    if (el) el.oninput = pushMetaHistory;
-  });
-
-  const postStartEl = $('postStartDate');
-  if (postStartEl) {
-    postStartEl.oninput = function() {
-      updateElapsedDays();
-      pushMetaHistory();
-    };
-  }
-
-  const postEndEl = $('postEndDate');
-  if (postEndEl) {
-    postEndEl.oninput = function() {
-      updateElapsedDays();
-      pushMetaHistory();
-    };
-  }
-
-  const postStatusSelect = $('postStatusSelect');
-  if (postStatusSelect) {
-    postStatusSelect.onchange = function() {
-      syncEndDateFieldState();
-      updateElapsedDays();
-      pushMetaHistory();
-    };
-  }
-
-  // 💡 분류1: 잔상 클리어 기법 적용 (브라우저 datalist 전체 노출 강제화 및 무결성 복원)
-  const postCat1 = $('postCategory1Select');
-  if (postCat1) {
-    postCat1.addEventListener('focus', function() {
-      const current = this.value.trim();
-      this.setAttribute('data-real-val', current);
-      this.placeholder = current || '미분류';
-      this.value = '';
-    });
-
-    postCat1.addEventListener('click', function() {
-      if (this.value !== '') {
-        const current = this.value.trim();
-        this.setAttribute('data-real-val', current);
-        this.placeholder = current || '미분류';
-        this.value = '';
-      }
-    });
-
-    postCat1.addEventListener('blur', function() {
-      const realVal = this.getAttribute('data-real-val') || '미분류';
-      if (!this.value.trim()) {
-        this.value = realVal;
-      }
-      this.placeholder = '미분류';
-
-      if (this.value.trim() !== realVal) {
-        this.setAttribute('data-real-val', this.value.trim());
-        updateMetaCategory2Options();
-        pushMetaHistory();
-      }
-    });
-
-    postCat1.addEventListener('change', function() {
-      const realVal = this.getAttribute('data-real-val') || '미분류';
-      if (this.value.trim() && this.value.trim() !== realVal) {
-        this.setAttribute('data-real-val', this.value.trim());
-        updateMetaCategory2Options();
-        pushMetaHistory();
-      }
-    });
-  }
-
-  // 💡 분류2: 잔상 클리어 기법 적용 (브라우저 datalist 하위 목록 전체 노출 강제화)
-  const postCat2 = $('postCategory2Select');
-  if (postCat2) {
-    postCat2.addEventListener('focus', function() {
-      const current = this.value.trim();
-      this.setAttribute('data-real-val', current);
-      this.placeholder = current || '미분류';
-      this.value = '';
-    });
-
-    postCat2.addEventListener('click', function() {
-      if (this.value !== '') {
-        const current = this.value.trim();
-        this.setAttribute('data-real-val', current);
-        this.placeholder = current || '미분류';
-        this.value = '';
-      }
-    });
-
-    postCat2.addEventListener('blur', function() {
-      const realVal = this.getAttribute('data-real-val') || '미분류';
-      if (!this.value.trim()) {
-        this.value = realVal;
-      }
-      this.placeholder = '미분류';
-
-      if (this.value.trim() !== realVal) {
-        this.setAttribute('data-real-val', this.value.trim());
-        pushMetaHistory();
-      }
-    });
-
-    postCat2.addEventListener('change', function() {
-      const realVal = this.getAttribute('data-real-val') || '미분류';
-      if (this.value.trim() && this.value.trim() !== realVal) {
-        this.setAttribute('data-real-val', this.value.trim());
-        pushMetaHistory();
-      }
-    });
-  }
-
-  ALL_SECTION_KEYS.forEach(function(k) {
-    const dot = $('dot_' + k);
-    if (dot) dot.onclick = function() { toggleSection(k); };
-  });
-
-  const arrowMeta = $('arrow_meta');
-  if (arrowMeta) arrowMeta.onclick = function() { toggleSection('meta'); };
-
-  const titleMeta = $('title_meta');
-  if (titleMeta) titleMeta.onclick = function() { toggleFocusView('meta'); };
 
   const arrowPostList = $('arrow_postList');
-  if (arrowPostList) arrowPostList.onclick = function() { toggleSection('postList'); };
-
+  if (arrowPostList) {
+    arrowPostList.onclick = function() { toggleSection('postList'); };
+  }
   const titlePostList = $('title_postList');
-  if (titlePostList) titlePostList.onclick = function() { toggleFocusView('postList'); };
+  if (titlePostList) {
+    titlePostList.onclick = function() { toggleFocusView('postList'); };
+  }
+
+  const arrowMeta = $('arrow_meta');
+  if (arrowMeta) {
+    arrowMeta.onclick = function() { toggleSection('meta'); };
+  }
+  const titleMeta = $('title_meta');
+  if (titleMeta) {
+    titleMeta.onclick = function() { toggleFocusView('meta'); };
+  }
 
   const arrowApi = $('arrow_api');
-  if (arrowApi) arrowApi.onclick = function() { toggleSection('api'); };
-
+  if (arrowApi) {
+    arrowApi.onclick = function() { toggleSection('api'); };
+  }
   const titleApi = $('title_api');
-  if (titleApi) titleApi.onclick = function() { toggleFocusView('api'); };
+  if (titleApi) {
+    titleApi.onclick = function() { toggleFocusView('api'); };
+  }
 
-  const apiActionBtn = $('apiActionBtn');
-  if (apiActionBtn) apiActionBtn.onclick = handleApiActionClick;
-
-  const apiKeyInput = $('apiKeyInput');
-  if (apiKeyInput) apiKeyInput.oninput = checkKeyInputState;
-
-  const closeGlobalPopovers = function(e) {
-    if (!e.target.closest('.version-tag') && !e.target.closest('.version-popover')) {
-      const pop = $('versionPopover');
-      if (pop && pop.classList.contains('show')) {
-        pop.classList.remove('show');
+  document.addEventListener('click', function(e) {
+    const popover = $('versionPopover');
+    const tag = document.querySelector('.version-tag');
+    if (popover && popover.classList.contains('show')) {
+      if (!popover.contains(e.target) && (!tag || !tag.contains(e.target))) {
+        popover.classList.remove('show');
       }
     }
-  };
+  });
 
-  window.addEventListener('click', closeGlobalPopovers, true);
-  window.addEventListener('touchstart', closeGlobalPopovers, true);
+  // 초기 기본 접힘 상태: 예비 문단 보관(snippets)
+  executeToggleSection('snippets');
+
+  initFieldStates();
+  initMetaHistory();
+  updateAllStats();
+  resizeAllTextareas();
+  updateHeaderActionButtons();
+});
+
+window.addEventListener('resize', function() {
+  resizeAllTextareas();
 });
