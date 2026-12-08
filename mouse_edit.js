@@ -1,14 +1,14 @@
 /* ==========================================================================
-- mouse_edit.js (v1.0): 더블 클릭/탭 한 단어 선택, 트리플 클릭/탭 엔터 구분 한 단락 전체 선택, 블록 선택 시 플로팅바 자동 표시(복사·잘라내기·전체선택) 및 범용 옵션 콜백 지원 신규 모듈 생성
-[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.0)
+- mouse_edit.js (v1.1): 첫 클릭에서 clickCount가 1이 아니라 2로 시작되거나 기존 선택 영역이 남아 오동작하던 문제 수정 — 실제 클릭/탭 횟수(1회: 커서 이동/블록 선택, 2회: 한 단어 선택, 3회: 엔터 구분 한 단락 선택)와 MULTI_CLICK_WINDOW_MS 창별 클릭 카운트 분리 및 index.html BOM 동기화
+[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.1)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.0";
+  window._V_MOUSE_EDIT = "v1.1";
 
-  const MULTI_CLICK_WINDOW_MS = 420;
+  const MULTI_CLICK_WINDOW_MS = 450;
   const FLOATING_BAR_ID = "mouse-edit-floating-bar";
 
   const DEFAULT_OPTIONS = {
@@ -30,9 +30,11 @@
     clickCount: 0,
     lastClickTime: 0,
     lastTarget: null,
+    lastInputMode: null,
     activeElement: null,
     floatingBar: null,
     hideTimer: null,
+    resetCountTimer: null,
     suppressNextSelectionHide: false
   };
 
@@ -60,7 +62,6 @@
   function isWordSeparatorChar(ch) {
     if (!ch) return true;
     if (/\s/.test(ch)) return true;
-    // 영문/숫자/한글/언더스코어를 제외한 문자는 구분 기호로 취급
     return !/[A-Za-z0-9가-힣ㄱ-ㅎㅏ-ㅣ_]/.test(ch);
   }
 
@@ -73,7 +74,6 @@
       clamped = len - 1;
     }
 
-    // 구분자 위에 클릭된 경우 인접 단어 탐색, 아니면 현재 단어 확장
     let start = clamped;
     let end = clamped;
 
@@ -125,6 +125,25 @@
     const end = nextNewline === -1 ? len : nextNewline;
 
     return { start: start, end: end };
+  }
+
+  function resetClickCounter() {
+    state.clickCount = 0;
+    state.lastClickTime = 0;
+    state.lastTarget = null;
+    if (state.resetCountTimer) {
+      clearTimeout(state.resetCountTimer);
+      state.resetCountTimer = null;
+    }
+  }
+
+  function armClickResetTimer() {
+    if (state.resetCountTimer) {
+      clearTimeout(state.resetCountTimer);
+    }
+    state.resetCountTimer = setTimeout(function () {
+      resetClickCounter();
+    }, MULTI_CLICK_WINDOW_MS);
   }
 
   function applySelectionRange(el, start, end) {
@@ -244,7 +263,6 @@
     btnSelectAll.textContent = labels.selectAll || "전체선택";
     btnSelectAll.style.cssText = btnStyle;
 
-    // 버튼 클릭 시 기존 선택 영역이 풀리지 않도록 mousedown/touchstart 기본 동작 차단
     [btnCopy, btnCut, btnSelectAll].forEach(function (btn) {
       btn.addEventListener("mousedown", function (e) {
         e.preventDefault();
@@ -348,7 +366,6 @@
     }, 100);
   }
 
-  // 입력 요소 내 선택 영역의 대략적인 화면 좌표 계산
   function estimateSelectionRect(el, start, end) {
     const rect = el.getBoundingClientRect();
     const style = window.getComputedStyle(el);
@@ -414,7 +431,6 @@
       left = margin;
     }
 
-    // 선택 영역 위쪽에 우선 배치, 공간이 부족하면 아래쪽에 배치
     let top = selRect.top - barRect.height - margin;
     if (top < margin) {
       top = selRect.bottom + margin;
@@ -459,47 +475,11 @@
     }, 10);
   }
 
-  function registerPointerPress(el, clientX, clientY) {
-    const now = Date.now();
-    const isSameEl = state.lastTarget === el;
-    const withinWindow = (now - state.lastClickTime) <= MULTI_CLICK_WINDOW_MS;
-
-    if (isSameEl && withinWindow) {
-      state.clickCount += 1;
-    } else {
-      state.clickCount = 1;
-    }
-
-    state.lastClickTime = now;
-    state.lastTarget = el;
-    state.activeElement = el;
-
-    if (state.clickCount === 2) {
-      // 더블 클릭/탭: 스페이스 또는 기호로 구분되는 한 단어 선택
-      const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
-      const range = findWordRange(el.value, caretPos);
-      applySelectionRange(el, range.start, range.end);
-      return 2;
-    }
-
-    if (state.clickCount >= 3) {
-      // 트리플 클릭/탭: 엔터(\n)로 구분되는 한 단락 전체 선택
-      const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
-      const range = findParagraphRange(el.value, caretPos);
-      applySelectionRange(el, range.start, range.end);
-      state.clickCount = 0;
-      return 3;
-    }
-
-    return 1;
-  }
-
   function getCaretIndexFromPoint(el, clientX, clientY) {
     if (!el || !isTextInputElement(el)) return 0;
 
     if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
-      // 클릭 직후 selectionStart가 갱신된 경우 우선 활용
-      if (document.activeElement === el && el.selectionStart === el.selectionEnd) {
+      if (document.activeElement === el) {
         return el.selectionStart;
       }
     }
@@ -521,6 +501,45 @@
     return el.selectionStart || 0;
   }
 
+  function registerPointerPress(el, clientX, clientY, inputMode) {
+    const now = Date.now();
+    const isSameEl = state.lastTarget === el;
+    const isSameMode = state.lastInputMode === inputMode;
+    const withinWindow = (now - state.lastClickTime) <= MULTI_CLICK_WINDOW_MS;
+
+    if (isSameEl && isSameMode && withinWindow) {
+      state.clickCount += 1;
+    } else {
+      state.clickCount = 1;
+    }
+
+    state.lastClickTime = now;
+    state.lastTarget = el;
+    state.lastInputMode = inputMode;
+    state.activeElement = el;
+    armClickResetTimer();
+
+    if (state.clickCount === 1) {
+      // 1회 클릭/탭: 커서 이동 또는 드래그 블록 선택 등 기본 동작 유지
+      return 1;
+    }
+
+    if (state.clickCount === 2) {
+      // 2회 클릭/탭: 스페이스 또는 기호로 구분되는 한 단어 선택
+      const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
+      const range = findWordRange(el.value, caretPos);
+      applySelectionRange(el, range.start, range.end);
+      return 2;
+    }
+
+    // 3회 이상 클릭/탭: 엔터(\n)로 구분되는 한 단락 전체 선택
+    const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
+    const range = findParagraphRange(el.value, caretPos);
+    applySelectionRange(el, range.start, range.end);
+    resetClickCounter();
+    return 3;
+  }
+
   function handleMouseDown(e) {
     if (e.button !== 0) return;
     const target = e.target;
@@ -528,12 +547,13 @@
       if (!target || !target.closest("#" + FLOATING_BAR_ID)) {
         hideFloatingBar();
       }
+      resetClickCounter();
       return;
     }
 
-    const count = registerPointerPress(target, e.clientX, e.clientY);
+    const count = registerPointerPress(target, e.clientX, e.clientY, "mouse");
     if (count === 2 || count === 3) {
-      // 브라우저 기본 더블/트리플 클릭 선택이 단락·단어 경계를 덮어쓰지 않도록 방어
+      e.preventDefault();
       const el = target;
       const expectedStart = el.selectionStart;
       const expectedEnd = el.selectionEnd;
@@ -559,9 +579,8 @@
     const cy = touch ? touch.clientY : null;
 
     const el = target;
-    // 모바일 탭 직후 커서 위치 반영을 기다린 뒤 2탭/3탭 판정
     setTimeout(function () {
-      const count = registerPointerPress(el, cx, cy);
+      const count = registerPointerPress(el, cx, cy, "touch");
       if (count === 2 || count === 3) {
         const s = el.selectionStart;
         const ePos = el.selectionEnd;
@@ -626,7 +645,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.0",
+    version: "v1.1",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
