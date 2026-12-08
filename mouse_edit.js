@@ -1,14 +1,15 @@
 /* ==========================================================================
-- mouse_edit.js (v1.2): mousedown 캡처 단계에서 e.preventDefault()를 호출해 브라우저가 selectionStart를 클릭 위치로 갱신하지 못하던 문제 및 click 이벤트(e.detail) 기반으로 2회·3회 클릭 판정을 보완해 더블/트리플 클릭 단어·단락 선택 정상화
-[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.2)
+- mouse_edit.js (v1.4): 창별 커서 소유권(lastCaretTarget) 분리로 타 창 전환 시 오선택 방지, 모바일 터치 직후 가짜 마우스 클릭 중복 차단(lastTouchTime 가드), requestAnimationFrame 기반 선택 범위 재확정으로 더블/트리플 클릭 안정화
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.4)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.2";
+  window._V_MOUSE_EDIT = "v1.4";
 
-  const MULTI_CLICK_WINDOW_MS = 500;
+  const MULTI_TAP_WINDOW_MS = 500;
+  const TOUCH_GHOST_CLICK_GUARD_MS = 700;
   const FLOATING_BAR_ID = "mouse-edit-floating-bar";
 
   const DEFAULT_OPTIONS = {
@@ -27,16 +28,18 @@
     options: Object.assign({}, DEFAULT_OPTIONS, {
       labels: Object.assign({}, DEFAULT_OPTIONS.labels)
     }),
-    clickCount: 0,
-    lastClickTime: 0,
-    lastTarget: null,
-    lastInputMode: null,
+    tapCount: 0,
+    lastTapTime: 0,
+    lastTapTarget: null,
+    lastTouchTime: 0,
     lastCaretPos: 0,
+    lastCaretTarget: null,
     activeElement: null,
     floatingBar: null,
     hideTimer: null,
-    resetCountTimer: null,
-    suppressNextSelectionHide: false
+    resetTapTimer: null,
+    suppressNextSelectionHide: false,
+    isApplyingProgrammaticSelection: false
   };
 
   function isTargetElement(el) {
@@ -57,6 +60,10 @@
       return type === "text" || type === "search" || type === "url" || type === "tel" || type === "email";
     }
     return false;
+  }
+
+  function isRecentTouchEvent() {
+    return (Date.now() - state.lastTouchTime) < TOUCH_GHOST_CLICK_GUARD_MS;
   }
 
   // 스페이스 또는 기호로 구분되는 단어 경계 계산
@@ -128,37 +135,53 @@
     return { start: start, end: end };
   }
 
-  function resetClickCounter() {
-    state.clickCount = 0;
-    state.lastClickTime = 0;
-    state.lastTarget = null;
-    state.lastInputMode = null;
-    state.lastCaretPos = 0;
-    if (state.resetCountTimer) {
-      clearTimeout(state.resetCountTimer);
-      state.resetCountTimer = null;
+  function resetTapCounter() {
+    state.tapCount = 0;
+    state.lastTapTime = 0;
+    state.lastTapTarget = null;
+    if (state.resetTapTimer) {
+      clearTimeout(state.resetTapTimer);
+      state.resetTapTimer = null;
     }
   }
 
-  function armClickResetTimer() {
-    if (state.resetCountTimer) {
-      clearTimeout(state.resetCountTimer);
+  function armTapResetTimer() {
+    if (state.resetTapTimer) {
+      clearTimeout(state.resetTapTimer);
     }
-    state.resetCountTimer = setTimeout(function () {
-      resetClickCounter();
-    }, MULTI_CLICK_WINDOW_MS);
+    state.resetTapTimer = setTimeout(function () {
+      resetTapCounter();
+    }, MULTI_TAP_WINDOW_MS);
   }
 
-  function applySelectionRange(el, start, end) {
+  function selectRangeAndShowBar(el, start, end) {
     if (!el || !isTextInputElement(el)) return;
+    state.isApplyingProgrammaticSelection = true;
+    state.activeElement = el;
     el.focus({ preventScroll: true });
     try {
       el.setSelectionRange(start, end);
     } catch (e) {
       // 일부 input 타입 예외 방어
     }
-    state.activeElement = el;
     positionAndShowFloatingBar(el);
+
+    // 브라우저 기본 dblclick/포커스 갱신 이후에도 선택 범위 재확정
+    requestAnimationFrame(function () {
+      if (document.activeElement === el) {
+        try {
+          if (el.selectionStart !== start || el.selectionEnd !== end) {
+            el.setSelectionRange(start, end);
+          }
+        } catch (err) {
+          // 예외 방어
+        }
+        positionAndShowFloatingBar(el);
+      }
+      setTimeout(function () {
+        state.isApplyingProgrammaticSelection = false;
+      }, 30);
+    });
   }
 
   function copyTextToClipboard(text, fallbackEl) {
@@ -291,7 +314,7 @@
     btnSelectAll.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      handleSelectAllAction(btnSelectAll);
+      handleSelectAllAction();
     });
 
     bar.appendChild(btnCopy);
@@ -363,10 +386,10 @@
 
     const totalLen = el.value.length;
     state.suppressNextSelectionHide = true;
-    applySelectionRange(el, 0, totalLen);
+    selectRangeAndShowBar(el, 0, totalLen);
     setTimeout(function () {
       state.suppressNextSelectionHide = false;
-    }, 100);
+    }, 120);
   }
 
   function estimateSelectionRect(el, start, end) {
@@ -458,10 +481,12 @@
   }
 
   function scheduleFloatingBarUpdate() {
+    if (state.isApplyingProgrammaticSelection) return;
     if (state.hideTimer) {
       clearTimeout(state.hideTimer);
     }
     state.hideTimer = setTimeout(function () {
+      if (state.isApplyingProgrammaticSelection) return;
       const active = document.activeElement;
       if (active && isTargetElement(active) && isTextInputElement(active)) {
         state.activeElement = active;
@@ -475,118 +500,151 @@
       if (!state.suppressNextSelectionHide) {
         hideFloatingBar();
       }
-    }, 15);
+    }, 20);
   }
 
-  function getCaretIndex(el, fallbackPos) {
-    if (!el || !isTextInputElement(el)) return 0;
-    if (typeof el.selectionStart === "number") {
-      return Math.max(0, Math.min(el.selectionStart, el.value.length));
+  function recordCaretForElement(el) {
+    if (!el || !isTextInputElement(el)) return;
+    if (typeof el.selectionStart === "number" && el.selectionStart === el.selectionEnd) {
+      state.lastCaretTarget = el;
+      state.lastCaretPos = el.selectionStart;
     }
-    return Math.max(0, Math.min(fallbackPos || 0, el.value.length));
   }
 
-  function applyPressSelection(el, pressCount, caretPos) {
-    if (pressCount === 2) {
-      const range = findWordRange(el.value, caretPos);
-      applySelectionRange(el, range.start, range.end);
-      return true;
-    }
-    if (pressCount >= 3) {
-      const range = findParagraphRange(el.value, caretPos);
-      applySelectionRange(el, range.start, range.end);
-      resetClickCounter();
-      return true;
-    }
-    return false;
-  }
+  // 현재 창(el)과 일치하는 lastCaretTarget일 때만 기억된 커서 사용
+  function resolveAnchorCaret(el) {
+    const len = el.value.length;
+    if (len === 0) return 0;
 
-  function recordPressAndEvaluate(el, inputMode, nativeDetail) {
-    const now = Date.now();
-    const isSameEl = state.lastTarget === el;
-    const isSameMode = state.lastInputMode === inputMode;
-    const withinWindow = (now - state.lastClickTime) <= MULTI_CLICK_WINDOW_MS;
-
-    if (isSameEl && isSameMode && withinWindow) {
-      state.clickCount += 1;
-      if (typeof nativeDetail === "number" && nativeDetail >= 2) {
-        state.clickCount = Math.max(state.clickCount, nativeDetail);
+    if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
+      if (el.selectionStart === el.selectionEnd) {
+        state.lastCaretTarget = el;
+        state.lastCaretPos = el.selectionStart;
+        return el.selectionStart;
       }
-    } else {
-      state.clickCount = (typeof nativeDetail === "number" && nativeDetail >= 2) ? nativeDetail : 1;
+      if (state.lastCaretTarget === el && state.lastCaretPos >= 0 && state.lastCaretPos <= len) {
+        return state.lastCaretPos;
+      }
+      return Math.max(0, Math.min(el.selectionStart, len));
     }
 
-    state.lastClickTime = now;
-    state.lastTarget = el;
-    state.lastInputMode = inputMode;
-    state.activeElement = el;
-    armClickResetTimer();
-
-    const pos = getCaretIndex(el, state.lastCaretPos);
-    if (state.clickCount === 1) {
-      state.lastCaretPos = pos;
+    if (state.lastCaretTarget === el) {
+      return Math.max(0, Math.min(state.lastCaretPos || 0, len));
     }
-
-    const targetPos = state.clickCount >= 2 && state.lastCaretPos > 0 ? state.lastCaretPos : pos;
-    return applyPressSelection(el, state.clickCount, targetPos);
+    return 0;
   }
 
-  function handleMouseDown(e) {
+  // PC 마우스: 브라우저의 e.detail(2 = 더블 클릭, 3 = 트리플 클릭) 기준으로 즉시 선택
+  function handleMouseClick(e) {
+    if (isRecentTouchEvent()) return;
     if (e.button !== 0) return;
+
     const target = e.target;
     if (!isTargetElement(target) || !isTextInputElement(target)) {
       if (!target || !target.closest("#" + FLOATING_BAR_ID)) {
         hideFloatingBar();
       }
-      resetClickCounter();
       return;
     }
 
+    const detail = typeof e.detail === "number" ? e.detail : 1;
     state.activeElement = target;
-    // 브라우저 기본 커서 위치 갱신을 방해하지 않고 직후 mouseup에서 처리
-    setTimeout(function () {
-      if (document.activeElement === target && typeof target.selectionStart === "number") {
-        if (state.clickCount === 0) {
-          state.lastCaretPos = target.selectionStart;
-        }
-      }
-    }, 0);
-  }
 
-  function handleMouseUp(e) {
-    if (e.button !== 0) return;
-    const target = e.target;
-    if (!isTargetElement(target) || !isTextInputElement(target)) {
+    if (detail === 1) {
+      recordCaretForElement(target);
       scheduleFloatingBarUpdate();
       return;
     }
 
-    const el = target;
-    setTimeout(function () {
-      if (document.activeElement === el && typeof el.selectionStart === "number" && el.selectionStart === el.selectionEnd) {
-        state.lastCaretPos = el.selectionStart;
-      }
-      const selected = recordPressAndEvaluate(el, "mouse", e.detail || 1);
-      if (!selected) {
-        scheduleFloatingBarUpdate();
-      }
-    }, 0);
+    if (detail === 2) {
+      e.preventDefault();
+      const pos = resolveAnchorCaret(target);
+      const wordRange = findWordRange(target.value, pos);
+      selectRangeAndShowBar(target, wordRange.start, wordRange.end);
+      return;
+    }
+
+    if (detail >= 3) {
+      e.preventDefault();
+      const pos = resolveAnchorCaret(target);
+      const paraRange = findParagraphRange(target.value, pos);
+      selectRangeAndShowBar(target, paraRange.start, paraRange.end);
+    }
   }
 
+  function handleMouseUp(e) {
+    if (isRecentTouchEvent()) return;
+    if (e.button !== 0) return;
+
+    const target = e.target;
+    if (!isTargetElement(target) || !isTextInputElement(target)) return;
+
+    if ((e.detail || 1) === 1) {
+      recordCaretForElement(target);
+    }
+    scheduleFloatingBarUpdate();
+  }
+
+  function handleTouchStart() {
+    state.lastTouchTime = Date.now();
+  }
+
+  // 모바일 터치: 연속 탭 횟수(2탭: 한 단어, 3탭: 한 단락) 처리
   function handleTouchEnd(e) {
+    state.lastTouchTime = Date.now();
     const target = e.target;
     if (!isTargetElement(target) || !isTextInputElement(target)) return;
 
     const el = target;
     setTimeout(function () {
-      const selected = recordPressAndEvaluate(el, "touch", 1);
-      if (!selected) {
-        scheduleFloatingBarUpdate();
+      const now = Date.now();
+      const sameEl = state.lastTapTarget === el;
+      const withinWindow = (now - state.lastTapTime) <= MULTI_TAP_WINDOW_MS;
+
+      if (sameEl && withinWindow) {
+        state.tapCount += 1;
+      } else {
+        state.tapCount = 1;
       }
-    }, 15);
+
+      state.lastTapTime = now;
+      state.lastTapTarget = el;
+      state.activeElement = el;
+      armTapResetTimer();
+
+      if (state.tapCount === 1) {
+        recordCaretForElement(el);
+        scheduleFloatingBarUpdate();
+        return;
+      }
+
+      const pos = resolveAnchorCaret(el);
+      if (state.tapCount === 2) {
+        const wordRange = findWordRange(el.value, pos);
+        selectRangeAndShowBar(el, wordRange.start, wordRange.end);
+        return;
+      }
+
+      if (state.tapCount >= 3) {
+        const paraRange = findParagraphRange(el.value, pos);
+        selectRangeAndShowBar(el, paraRange.start, paraRange.end);
+        resetTapCounter();
+      }
+    }, 25);
+  }
+
+  function handleMouseDownOutside(e) {
+    if (isRecentTouchEvent()) return;
+    const target = e.target;
+    if (!target || !target.closest("#" + FLOATING_BAR_ID)) {
+      if (!isTargetElement(target)) {
+        hideFloatingBar();
+      }
+    }
   }
 
   function handleSelectionChange() {
+    if (state.isApplyingProgrammaticSelection) return;
     const active = document.activeElement;
     if (!active || !isTargetElement(active) || !isTextInputElement(active)) {
       if (!state.suppressNextSelectionHide) {
@@ -601,8 +659,10 @@
   function bindGlobalEvents() {
     if (state.initialized) return;
 
-    document.addEventListener("mousedown", handleMouseDown, true);
+    document.addEventListener("mousedown", handleMouseDownOutside, true);
     document.addEventListener("mouseup", handleMouseUp, true);
+    document.addEventListener("click", handleMouseClick, false);
+    document.addEventListener("touchstart", handleTouchStart, { capture: true, passive: true });
     document.addEventListener("touchend", handleTouchEnd, { capture: true, passive: true });
     document.addEventListener("selectionchange", handleSelectionChange);
     document.addEventListener("keyup", scheduleFloatingBarUpdate);
@@ -631,7 +691,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.2",
+    version: "v1.4",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
