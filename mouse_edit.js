@@ -1,12 +1,12 @@
 /* ==========================================================================
-- mouse_edit.js (v1.4): 창별 커서 소유권(lastCaretTarget) 분리로 타 창 전환 시 오선택 방지, 모바일 터치 직후 가짜 마우스 클릭 중복 차단(lastTouchTime 가드), requestAnimationFrame 기반 선택 범위 재확정으로 더블/트리플 클릭 안정화
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.4)
+- mouse_edit.js (v1.5): 방안 B 적용 — 모바일·터치(및 에뮬레이터) 환경에서는 커스텀 플로팅바를 비활성화하고 더블 탭(단어)·트리플 탭(단락) 선택 및 OS 기본 편집 메뉴(붙여넣기 포함) 사용, PC 마우스 환경에서만 플로팅바 표시 및 외부 클릭/선택 해제 시 즉시 닫힘 보강
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.5)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.4";
+  window._V_MOUSE_EDIT = "v1.5";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
@@ -64,6 +64,15 @@
 
   function isRecentTouchEvent() {
     return (Date.now() - state.lastTouchTime) < TOUCH_GHOST_CLICK_GUARD_MS;
+  }
+
+  // 모바일/터치 기기 또는 터치 에뮬레이터 환경 판별 (방안 B: 터치 환경에서는 커스텀 플로팅바 미표시)
+  function isCoarsePointerOrTouch() {
+    if (isRecentTouchEvent()) return true;
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+      return true;
+    }
+    return false;
   }
 
   // 스페이스 또는 기호로 구분되는 단어 경계 계산
@@ -154,7 +163,7 @@
     }, MULTI_TAP_WINDOW_MS);
   }
 
-  function selectRangeAndShowBar(el, start, end) {
+  function selectRange(el, start, end, showBar) {
     if (!el || !isTextInputElement(el)) return;
     state.isApplyingProgrammaticSelection = true;
     state.activeElement = el;
@@ -164,7 +173,12 @@
     } catch (e) {
       // 일부 input 타입 예외 방어
     }
-    positionAndShowFloatingBar(el);
+
+    if (showBar && !isCoarsePointerOrTouch()) {
+      positionAndShowFloatingBar(el);
+    } else {
+      hideFloatingBar();
+    }
 
     // 브라우저 기본 dblclick/포커스 갱신 이후에도 선택 범위 재확정
     requestAnimationFrame(function () {
@@ -176,7 +190,11 @@
         } catch (err) {
           // 예외 방어
         }
-        positionAndShowFloatingBar(el);
+        if (showBar && !isCoarsePointerOrTouch()) {
+          positionAndShowFloatingBar(el);
+        } else {
+          hideFloatingBar();
+        }
       }
       setTimeout(function () {
         state.isApplyingProgrammaticSelection = false;
@@ -294,9 +312,6 @@
         e.preventDefault();
         e.stopPropagation();
       });
-      btn.addEventListener("touchstart", function (e) {
-        e.stopPropagation();
-      }, { passive: true });
     });
 
     btnCopy.addEventListener("click", function (e) {
@@ -386,7 +401,7 @@
 
     const totalLen = el.value.length;
     state.suppressNextSelectionHide = true;
-    selectRangeAndShowBar(el, 0, totalLen);
+    selectRange(el, 0, totalLen, true);
     setTimeout(function () {
       state.suppressNextSelectionHide = false;
     }, 120);
@@ -427,6 +442,12 @@
   }
 
   function positionAndShowFloatingBar(el) {
+    // 터치 기기 및 모바일 에뮬레이터에서는 OS 기본 메뉴에 위임
+    if (isCoarsePointerOrTouch()) {
+      hideFloatingBar();
+      return;
+    }
+
     if (!el || !isTextInputElement(el)) {
       hideFloatingBar();
       return;
@@ -487,6 +508,10 @@
     }
     state.hideTimer = setTimeout(function () {
       if (state.isApplyingProgrammaticSelection) return;
+      if (isCoarsePointerOrTouch()) {
+        hideFloatingBar();
+        return;
+      }
       const active = document.activeElement;
       if (active && isTargetElement(active) && isTextInputElement(active)) {
         state.activeElement = active;
@@ -534,7 +559,7 @@
     return 0;
   }
 
-  // PC 마우스: 브라우저의 e.detail(2 = 더블 클릭, 3 = 트리플 클릭) 기준으로 즉시 선택
+  // PC 마우스: 브라우저의 e.detail(2 = 더블 클릭, 3 = 트리플 클릭) 기준으로 즉시 선택 + 플로팅바 표시
   function handleMouseClick(e) {
     if (isRecentTouchEvent()) return;
     if (e.button !== 0) return;
@@ -552,7 +577,11 @@
 
     if (detail === 1) {
       recordCaretForElement(target);
-      scheduleFloatingBarUpdate();
+      if (target.selectionStart === target.selectionEnd) {
+        hideFloatingBar();
+      } else {
+        scheduleFloatingBarUpdate();
+      }
       return;
     }
 
@@ -560,7 +589,7 @@
       e.preventDefault();
       const pos = resolveAnchorCaret(target);
       const wordRange = findWordRange(target.value, pos);
-      selectRangeAndShowBar(target, wordRange.start, wordRange.end);
+      selectRange(target, wordRange.start, wordRange.end, true);
       return;
     }
 
@@ -568,7 +597,7 @@
       e.preventDefault();
       const pos = resolveAnchorCaret(target);
       const paraRange = findParagraphRange(target.value, pos);
-      selectRangeAndShowBar(target, paraRange.start, paraRange.end);
+      selectRange(target, paraRange.start, paraRange.end, true);
     }
   }
 
@@ -577,7 +606,12 @@
     if (e.button !== 0) return;
 
     const target = e.target;
-    if (!isTargetElement(target) || !isTextInputElement(target)) return;
+    if (!isTargetElement(target) || !isTextInputElement(target)) {
+      if (!target || !target.closest("#" + FLOATING_BAR_ID)) {
+        hideFloatingBar();
+      }
+      return;
+    }
 
     if ((e.detail || 1) === 1) {
       recordCaretForElement(target);
@@ -587,13 +621,19 @@
 
   function handleTouchStart() {
     state.lastTouchTime = Date.now();
+    hideFloatingBar();
   }
 
-  // 모바일 터치: 연속 탭 횟수(2탭: 한 단어, 3탭: 한 단락) 처리
+  // 모바일 터치: 연속 탭 횟수(2탭: 한 단어, 3탭: 한 단락)만 처리하고 OS 기본 메뉴에 위임
   function handleTouchEnd(e) {
     state.lastTouchTime = Date.now();
+    hideFloatingBar();
+
     const target = e.target;
-    if (!isTargetElement(target) || !isTextInputElement(target)) return;
+    if (!isTargetElement(target) || !isTextInputElement(target)) {
+      resetTapCounter();
+      return;
+    }
 
     const el = target;
     setTimeout(function () {
@@ -614,27 +654,25 @@
 
       if (state.tapCount === 1) {
         recordCaretForElement(el);
-        scheduleFloatingBarUpdate();
         return;
       }
 
       const pos = resolveAnchorCaret(el);
       if (state.tapCount === 2) {
         const wordRange = findWordRange(el.value, pos);
-        selectRangeAndShowBar(el, wordRange.start, wordRange.end);
+        selectRange(el, wordRange.start, wordRange.end, false);
         return;
       }
 
       if (state.tapCount >= 3) {
         const paraRange = findParagraphRange(el.value, pos);
-        selectRangeAndShowBar(el, paraRange.start, paraRange.end);
+        selectRange(el, paraRange.start, paraRange.end, false);
         resetTapCounter();
       }
     }, 25);
   }
 
   function handleMouseDownOutside(e) {
-    if (isRecentTouchEvent()) return;
     const target = e.target;
     if (!target || !target.closest("#" + FLOATING_BAR_ID)) {
       if (!isTargetElement(target)) {
@@ -645,6 +683,10 @@
 
   function handleSelectionChange() {
     if (state.isApplyingProgrammaticSelection) return;
+    if (isCoarsePointerOrTouch()) {
+      hideFloatingBar();
+      return;
+    }
     const active = document.activeElement;
     if (!active || !isTargetElement(active) || !isTextInputElement(active)) {
       if (!state.suppressNextSelectionHide) {
@@ -668,7 +710,9 @@
     document.addEventListener("keyup", scheduleFloatingBarUpdate);
     window.addEventListener("scroll", hideFloatingBar, true);
     window.addEventListener("resize", function () {
-      if (state.floatingBar && state.floatingBar.style.display !== "none" && state.activeElement) {
+      if (isCoarsePointerOrTouch()) {
+        hideFloatingBar();
+      } else if (state.floatingBar && state.floatingBar.style.display !== "none" && state.activeElement) {
         positionAndShowFloatingBar(state.activeElement);
       }
     });
@@ -691,7 +735,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.4",
+    version: "v1.5",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
