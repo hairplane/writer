@@ -1,14 +1,14 @@
 /* ==========================================================================
-- mouse_edit.js (v1.1): 첫 클릭에서 clickCount가 1이 아니라 2로 시작되거나 기존 선택 영역이 남아 오동작하던 문제 수정 — 실제 클릭/탭 횟수(1회: 커서 이동/블록 선택, 2회: 한 단어 선택, 3회: 엔터 구분 한 단락 선택)와 MULTI_CLICK_WINDOW_MS 창별 클릭 카운트 분리 및 index.html BOM 동기화
-[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.1)
+- mouse_edit.js (v1.2): mousedown 캡처 단계에서 e.preventDefault()를 호출해 브라우저가 selectionStart를 클릭 위치로 갱신하지 못하던 문제 및 click 이벤트(e.detail) 기반으로 2회·3회 클릭 판정을 보완해 더블/트리플 클릭 단어·단락 선택 정상화
+[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.2)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.1";
+  window._V_MOUSE_EDIT = "v1.2";
 
-  const MULTI_CLICK_WINDOW_MS = 450;
+  const MULTI_CLICK_WINDOW_MS = 500;
   const FLOATING_BAR_ID = "mouse-edit-floating-bar";
 
   const DEFAULT_OPTIONS = {
@@ -31,6 +31,7 @@
     lastClickTime: 0,
     lastTarget: null,
     lastInputMode: null,
+    lastCaretPos: 0,
     activeElement: null,
     floatingBar: null,
     hideTimer: null,
@@ -131,6 +132,8 @@
     state.clickCount = 0;
     state.lastClickTime = 0;
     state.lastTarget = null;
+    state.lastInputMode = null;
+    state.lastCaretPos = 0;
     if (state.resetCountTimer) {
       clearTimeout(state.resetCountTimer);
       state.resetCountTimer = null;
@@ -155,7 +158,7 @@
       // 일부 input 타입 예외 방어
     }
     state.activeElement = el;
-    scheduleFloatingBarUpdate();
+    positionAndShowFloatingBar(el);
   }
 
   function copyTextToClipboard(text, fallbackEl) {
@@ -472,36 +475,33 @@
       if (!state.suppressNextSelectionHide) {
         hideFloatingBar();
       }
-    }, 10);
+    }, 15);
   }
 
-  function getCaretIndexFromPoint(el, clientX, clientY) {
+  function getCaretIndex(el, fallbackPos) {
     if (!el || !isTextInputElement(el)) return 0;
-
-    if (typeof el.selectionStart === "number" && typeof el.selectionEnd === "number") {
-      if (document.activeElement === el) {
-        return el.selectionStart;
-      }
+    if (typeof el.selectionStart === "number") {
+      return Math.max(0, Math.min(el.selectionStart, el.value.length));
     }
-
-    if (typeof clientX === "number" && typeof clientY === "number") {
-      if (document.caretRangeFromPoint) {
-        const r = document.caretRangeFromPoint(clientX, clientY);
-        if (r && typeof r.startOffset === "number") {
-          return Math.min(r.startOffset, el.value.length);
-        }
-      } else if (document.caretPositionFromPoint) {
-        const pos = document.caretPositionFromPoint(clientX, clientY);
-        if (pos && typeof pos.offset === "number") {
-          return Math.min(pos.offset, el.value.length);
-        }
-      }
-    }
-
-    return el.selectionStart || 0;
+    return Math.max(0, Math.min(fallbackPos || 0, el.value.length));
   }
 
-  function registerPointerPress(el, clientX, clientY, inputMode) {
+  function applyPressSelection(el, pressCount, caretPos) {
+    if (pressCount === 2) {
+      const range = findWordRange(el.value, caretPos);
+      applySelectionRange(el, range.start, range.end);
+      return true;
+    }
+    if (pressCount >= 3) {
+      const range = findParagraphRange(el.value, caretPos);
+      applySelectionRange(el, range.start, range.end);
+      resetClickCounter();
+      return true;
+    }
+    return false;
+  }
+
+  function recordPressAndEvaluate(el, inputMode, nativeDetail) {
     const now = Date.now();
     const isSameEl = state.lastTarget === el;
     const isSameMode = state.lastInputMode === inputMode;
@@ -509,8 +509,11 @@
 
     if (isSameEl && isSameMode && withinWindow) {
       state.clickCount += 1;
+      if (typeof nativeDetail === "number" && nativeDetail >= 2) {
+        state.clickCount = Math.max(state.clickCount, nativeDetail);
+      }
     } else {
-      state.clickCount = 1;
+      state.clickCount = (typeof nativeDetail === "number" && nativeDetail >= 2) ? nativeDetail : 1;
     }
 
     state.lastClickTime = now;
@@ -519,25 +522,13 @@
     state.activeElement = el;
     armClickResetTimer();
 
+    const pos = getCaretIndex(el, state.lastCaretPos);
     if (state.clickCount === 1) {
-      // 1회 클릭/탭: 커서 이동 또는 드래그 블록 선택 등 기본 동작 유지
-      return 1;
+      state.lastCaretPos = pos;
     }
 
-    if (state.clickCount === 2) {
-      // 2회 클릭/탭: 스페이스 또는 기호로 구분되는 한 단어 선택
-      const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
-      const range = findWordRange(el.value, caretPos);
-      applySelectionRange(el, range.start, range.end);
-      return 2;
-    }
-
-    // 3회 이상 클릭/탭: 엔터(\n)로 구분되는 한 단락 전체 선택
-    const caretPos = getCaretIndexFromPoint(el, clientX, clientY);
-    const range = findParagraphRange(el.value, caretPos);
-    applySelectionRange(el, range.start, range.end);
-    resetClickCounter();
-    return 3;
+    const targetPos = state.clickCount >= 2 && state.lastCaretPos > 0 ? state.lastCaretPos : pos;
+    return applyPressSelection(el, state.clickCount, targetPos);
   }
 
   function handleMouseDown(e) {
@@ -551,53 +542,48 @@
       return;
     }
 
-    const count = registerPointerPress(target, e.clientX, e.clientY, "mouse");
-    if (count === 2 || count === 3) {
-      e.preventDefault();
-      const el = target;
-      const expectedStart = el.selectionStart;
-      const expectedEnd = el.selectionEnd;
-      setTimeout(function () {
-        if (document.activeElement === el && (el.selectionStart !== expectedStart || el.selectionEnd !== expectedEnd)) {
-          try {
-            el.setSelectionRange(expectedStart, expectedEnd);
-          } catch (err) {
-            // 예외 방어
-          }
-          positionAndShowFloatingBar(el);
+    state.activeElement = target;
+    // 브라우저 기본 커서 위치 갱신을 방해하지 않고 직후 mouseup에서 처리
+    setTimeout(function () {
+      if (document.activeElement === target && typeof target.selectionStart === "number") {
+        if (state.clickCount === 0) {
+          state.lastCaretPos = target.selectionStart;
         }
-      }, 0);
+      }
+    }, 0);
+  }
+
+  function handleMouseUp(e) {
+    if (e.button !== 0) return;
+    const target = e.target;
+    if (!isTargetElement(target) || !isTextInputElement(target)) {
+      scheduleFloatingBarUpdate();
+      return;
     }
+
+    const el = target;
+    setTimeout(function () {
+      if (document.activeElement === el && typeof el.selectionStart === "number" && el.selectionStart === el.selectionEnd) {
+        state.lastCaretPos = el.selectionStart;
+      }
+      const selected = recordPressAndEvaluate(el, "mouse", e.detail || 1);
+      if (!selected) {
+        scheduleFloatingBarUpdate();
+      }
+    }, 0);
   }
 
   function handleTouchEnd(e) {
     const target = e.target;
     if (!isTargetElement(target) || !isTextInputElement(target)) return;
 
-    const touch = (e.changedTouches && e.changedTouches[0]) || null;
-    const cx = touch ? touch.clientX : null;
-    const cy = touch ? touch.clientY : null;
-
     const el = target;
     setTimeout(function () {
-      const count = registerPointerPress(el, cx, cy, "touch");
-      if (count === 2 || count === 3) {
-        const s = el.selectionStart;
-        const ePos = el.selectionEnd;
-        setTimeout(function () {
-          if (document.activeElement === el) {
-            try {
-              el.setSelectionRange(s, ePos);
-            } catch (err) {
-              // 예외 방어
-            }
-            positionAndShowFloatingBar(el);
-          }
-        }, 20);
-      } else {
+      const selected = recordPressAndEvaluate(el, "touch", 1);
+      if (!selected) {
         scheduleFloatingBarUpdate();
       }
-    }, 10);
+    }, 15);
   }
 
   function handleSelectionChange() {
@@ -616,7 +602,7 @@
     if (state.initialized) return;
 
     document.addEventListener("mousedown", handleMouseDown, true);
-    document.addEventListener("mouseup", scheduleFloatingBarUpdate, true);
+    document.addEventListener("mouseup", handleMouseUp, true);
     document.addEventListener("touchend", handleTouchEnd, { capture: true, passive: true });
     document.addEventListener("selectionchange", handleSelectionChange);
     document.addEventListener("keyup", scheduleFloatingBarUpdate);
@@ -645,7 +631,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.1",
+    version: "v1.2",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
