@@ -1,16 +1,16 @@
 /* ==========================================================================
-- mouse_edit.js (v1.6): PC·모바일 통합 커스텀 플로팅바(복사·붙여넣기·잘라내기·전체선택) 적용, 내부 클립보드 메모리 + 외부 클립보드 보조 붙여넣기, 복사된 내용이 있을 때 1탭 자동 표시(방안 1) 및 0.42초 길게 누르기 호출(방안 2), 모바일 OS 기본 메뉴(contextmenu) 억제 추가
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.6)
+- mouse_edit.js (v1.7): 1탭/1클릭 시 붙여넣기 바 자동 표시 제거(순수 커서 이동만 수행), 0.4초 길게 누르기(롱프레스) 시 붙여넣기 버튼만 단독 표시(전체선택 제외), 블록 선택 시 4개 버튼(복사·붙여넣기·잘라내기·전체선택) 유지
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.7)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.6";
+  window._V_MOUSE_EDIT = "v1.7";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
-  const LONG_PRESS_MS = 420;
+  const LONG_PRESS_MS = 400;
   const MOVE_CANCEL_PX = 10;
   const FLOATING_BAR_ID = "mouse-edit-floating-bar";
   const STYLE_TAG_ID = "mouse-edit-helper-style";
@@ -387,7 +387,7 @@
 
   function updateFloatingBarButtons(hasSelection) {
     ensureFloatingBar();
-    // 선택 블록이 없을 때(1탭 붙여넣기 / 롱프레스)는 붙여넣기·전체선택만 깔끔하게 노출
+    // 선택 블록이 없을 때(0.4초 길게 누르기)는 '붙여넣기' 버튼만 단독 표시
     if (state.buttons.copy) {
       state.buttons.copy.style.display = hasSelection ? "inline-block" : "none";
     }
@@ -398,7 +398,7 @@
       state.buttons.paste.style.display = "inline-block";
     }
     if (state.buttons.selectAll) {
-      state.buttons.selectAll.style.display = "inline-block";
+      state.buttons.selectAll.style.display = hasSelection ? "inline-block" : "none";
     }
   }
 
@@ -668,12 +668,7 @@
     if (detail === 1) {
       recordCaretForElement(target);
       if (target.selectionStart === target.selectionEnd) {
-        // 방안 1: 복사된 내용이 있을 때 1클릭 시 붙여넣기 바 표시
-        if (state.internalClipboard) {
-          positionAndShowFloatingBar(target, true);
-        } else {
-          hideFloatingBar();
-        }
+        hideFloatingBar();
       } else {
         scheduleFloatingBarUpdate();
       }
@@ -716,7 +711,7 @@
     }
   }
 
-  // 모바일 터치 시작: 길게 누르기(방안 2) 타이머 시작 및 바깥 탭 닫기
+  // 모바일 터치 시작: 0.4초 길게 누르기 타이머 시작 및 바깥 탭 닫기
   function handleTouchStart(e) {
     state.lastTouchTime = Date.now();
     state.longPressTriggered = false;
@@ -737,7 +732,7 @@
     state.touchStartX = touch ? touch.clientX : 0;
     state.touchStartY = touch ? touch.clientY : 0;
 
-    // 방안 2: 0.42초 길게 누르면 커서 위치에 붙여넣기·전체선택 플로팅바 표시
+    // 0.4초 길게 누르면 커서 위치에 '붙여넣기' 버튼만 단독 표시
     state.longPressTimer = setTimeout(function () {
       state.longPressTriggered = true;
       state.activeElement = target;
@@ -760,7 +755,7 @@
     }
   }
 
-  // 모바일 터치 종료: 1탭(복사본 있으면 자동 표시), 2탭(단어), 3탭(단락)
+  // 모바일 터치 종료: 1탭(순수 커서 이동), 2탭(단어), 3탭(단락)
   function handleTouchEnd(e) {
     state.lastTouchTime = Date.now();
     clearLongPressTimer();
@@ -800,13 +795,8 @@
 
       if (state.tapCount === 1) {
         recordCaretForElement(el);
-        // 방안 1: 복사된 내용이 있을 때 1탭 시 붙여넣기·전체선택 바 자동 표시
         if (el.selectionStart === el.selectionEnd) {
-          if (state.internalClipboard) {
-            positionAndShowFloatingBar(el, true);
-          } else {
-            hideFloatingBar();
-          }
+          hideFloatingBar();
         } else {
           positionAndShowFloatingBar(el, false);
         }
@@ -831,7 +821,6 @@
   function handleContextMenu(e) {
     const target = e.target;
     if (isTargetElement(target) && isTextInputElement(target)) {
-      // 모바일/터치에서 OS 기본 편집 메뉴가 커스텀 플로팅바를 가리지 않도록 억제
       if (isRecentTouchEvent() || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) {
         e.preventDefault();
       }
@@ -921,7 +910,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.6",
+    version: "v1.7",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
