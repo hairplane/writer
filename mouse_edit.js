@@ -1,12 +1,12 @@
 /* ==========================================================================
-- mouse_edit.js (v1.7): 1탭/1클릭 시 붙여넣기 바 자동 표시 제거(순수 커서 이동만 수행), 0.4초 길게 누르기(롱프레스) 시 붙여넣기 버튼만 단독 표시(전체선택 제외), 블록 선택 시 4개 버튼(복사·붙여넣기·잘라내기·전체선택) 유지
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.7)
+- mouse_edit.js (v1.8): 0.5초 재탭 기능 제거, 0.4초 롱프레스 시 커서 위치에 붙여넣기·전체선택 플로팅바 표시, 블록 선택 시 복사·붙여넣기·잘라내기·전체선택 유지
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.8)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.7";
+  window._V_MOUSE_EDIT = "v1.8";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
@@ -387,7 +387,7 @@
 
   function updateFloatingBarButtons(hasSelection) {
     ensureFloatingBar();
-    // 선택 블록이 없을 때(0.4초 길게 누르기)는 '붙여넣기' 버튼만 단독 표시
+    // 선택 블록이 없을 때(0.4초 롱프레스)는 '붙여넣기'·'전체선택' 표시
     if (state.buttons.copy) {
       state.buttons.copy.style.display = hasSelection ? "inline-block" : "none";
     }
@@ -398,7 +398,7 @@
       state.buttons.paste.style.display = "inline-block";
     }
     if (state.buttons.selectAll) {
-      state.buttons.selectAll.style.display = hasSelection ? "inline-block" : "none";
+      state.buttons.selectAll.style.display = "inline-block";
     }
   }
 
@@ -732,7 +732,7 @@
     state.touchStartX = touch ? touch.clientX : 0;
     state.touchStartY = touch ? touch.clientY : 0;
 
-    // 0.4초 길게 누르면 커서 위치에 '붙여넣기' 버튼만 단독 표시
+    // 0.4초 길게 누르면 커서 위치에 '붙여넣기'·'전체선택' 플로팅바 표시
     state.longPressTimer = setTimeout(function () {
       state.longPressTriggered = true;
       state.activeElement = target;
@@ -910,7 +910,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.7",
+    version: "v1.8",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
