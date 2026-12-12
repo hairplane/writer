@@ -1,12 +1,12 @@
 /* ==========================================================================
-- mouse_edit.js (v1.8): 0.5초 재탭 기능 제거, 0.4초 롱프레스 시 커서 위치에 붙여넣기·전체선택 플로팅바 표시, 블록 선택 시 복사·붙여넣기·잘라내기·전체선택 유지
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.8)
+- mouse_edit.js (v1.9): 내부·외부 구분 없이 가장 최근에 복사/잘라내기한 텍스트가 우선 적용되도록 타임스탬프 기반 최근 클립보드 동기화 및 navigator.clipboard.readText() 우선 조회 보강
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.9)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.8";
+  window._V_MOUSE_EDIT = "v1.9";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
@@ -40,6 +40,8 @@
     lastCaretTarget: null,
     activeElement: null,
     internalClipboard: "",
+    internalClipboardTime: 0,
+    lastExternalFocusTime: 0,
     floatingBar: null,
     buttons: {
       copy: null,
@@ -217,9 +219,14 @@
     });
   }
 
+  function storeInternalClipboard(text) {
+    state.internalClipboard = text;
+    state.internalClipboardTime = Date.now();
+  }
+
   function copyTextToClipboard(text, fallbackEl) {
     if (!text) return Promise.resolve(false);
-    state.internalClipboard = text;
+    storeInternalClipboard(text);
 
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       return navigator.clipboard.writeText(text).then(
@@ -234,21 +241,39 @@
     return Promise.resolve(execCommandCopyFallback(text, fallbackEl));
   }
 
-  function readTextFromClipboard() {
+  // 외부·내부 구분 없이 가장 최근에 복사된 텍스트를 우선 조회
+  function readLatestClipboardText() {
+    const hasExternalActivityAfterInternal =
+      state.lastExternalFocusTime > state.internalClipboardTime;
+
+    function readSystemClipboard() {
+      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
+        return navigator.clipboard.readText().then(
+          function (txt) {
+            return typeof txt === "string" ? txt : "";
+          },
+          function () {
+            return "";
+          }
+        );
+      }
+      return Promise.resolve("");
+    }
+
+    if (hasExternalActivityAfterInternal) {
+      return readSystemClipboard().then(function (sysText) {
+        if (sysText) return sysText;
+        return state.internalClipboard || "";
+      });
+    }
+
     if (state.internalClipboard) {
-      return Promise.resolve(state.internalClipboard);
+      return readSystemClipboard().then(function (sysText) {
+        return sysText || state.internalClipboard;
+      });
     }
-    if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
-      return navigator.clipboard.readText().then(
-        function (txt) {
-          return txt || "";
-        },
-        function () {
-          return "";
-        }
-      );
-    }
-    return Promise.resolve("");
+
+    return readSystemClipboard();
   }
 
   function execCommandCopyFallback(text, fallbackEl) {
@@ -430,35 +455,41 @@
     });
   }
 
+  function insertTextAtCaret(el, pasteText) {
+    const start = el.selectionStart || 0;
+    const end = el.selectionEnd || 0;
+    const before = el.value.slice(0, start);
+    const after = el.value.slice(end);
+    const nextCaret = start + pasteText.length;
+
+    el.value = before + pasteText + after;
+    el.focus({ preventScroll: true });
+    try {
+      el.setSelectionRange(nextCaret, nextCaret);
+    } catch (e) {
+      // 예외 방어
+    }
+    state.lastCaretTarget = el;
+    state.lastCaretPos = nextCaret;
+
+    notifyTextChange(el);
+    hideFloatingBar();
+  }
+
   function handlePasteAction(btn) {
     const el = state.activeElement;
     if (!el || !isTextInputElement(el)) return;
     if (el.readOnly || el.disabled) return;
 
-    readTextFromClipboard().then(function (pasteText) {
-      if (!pasteText) {
-        flashButtonLabel(btn, "내용없음");
+    readLatestClipboardText().then(function (pasteText) {
+      if (pasteText) {
+        insertTextAtCaret(el, pasteText);
         return;
       }
 
-      const start = el.selectionStart || 0;
-      const end = el.selectionEnd || 0;
-      const before = el.value.slice(0, start);
-      const after = el.value.slice(end);
-      const nextCaret = start + pasteText.length;
-
-      el.value = before + pasteText + after;
+      // 모바일 브라우저가 clipboard.readText()를 차단·빈값 반환한 외부 복사 대비 직접 붙여넣기 대기
       el.focus({ preventScroll: true });
-      try {
-        el.setSelectionRange(nextCaret, nextCaret);
-      } catch (e) {
-        // 예외 방어
-      }
-      state.lastCaretTarget = el;
-      state.lastCaretPos = nextCaret;
-
-      notifyTextChange(el);
-      hideFloatingBar();
+      flashButtonLabel(btn, "직접붙여넣기");
     });
   }
 
@@ -848,7 +879,13 @@
     const start = target.selectionStart || 0;
     const end = target.selectionEnd || 0;
     if (end > start) {
-      state.internalClipboard = target.value.slice(start, end);
+      storeInternalClipboard(target.value.slice(start, end));
+    }
+  }
+
+  function handleWindowFocusOrVisibility() {
+    if (!document.hidden && document.hasFocus()) {
+      state.lastExternalFocusTime = Date.now();
     }
   }
 
@@ -884,6 +921,8 @@
     document.addEventListener("copy", handleNativeCopyOrCut, true);
     document.addEventListener("cut", handleNativeCopyOrCut, true);
     document.addEventListener("selectionchange", handleSelectionChange);
+    window.addEventListener("focus", handleWindowFocusOrVisibility);
+    document.addEventListener("visibilitychange", handleWindowFocusOrVisibility);
     window.addEventListener("scroll", hideFloatingBar, true);
     window.addEventListener("resize", function () {
       if (state.floatingBar && state.floatingBar.style.display !== "none" && state.activeElement) {
@@ -910,7 +949,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.8",
+    version: "v1.9",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
