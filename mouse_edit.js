@@ -1,19 +1,16 @@
 /* ==========================================================================
-- mouse_edit.js (v1.9): 내부·외부 구분 없이 가장 최근에 복사/잘라내기한 텍스트가 우선 적용되도록 타임스탬프 기반 최근 클립보드 동기화 및 navigator.clipboard.readText() 우선 조회 보강
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.9)
+- mouse_edit.js (v1.10): 절충안 반영 — 더블/트리플 탭 및 드래그 블록 선택은 유지하고 navigator.clipboard.readText() 클립보드 권한 팝업 유발 코드 제거, 터치·모바일 환경에서 OS 기본 복사/붙여넣기 메뉴가 막히지 않도록 커스텀 플로팅바 비활성화 및 contextmenu 차단 해제
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.9";
+  window._V_MOUSE_EDIT = "v1.10";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
-  const LONG_PRESS_MS = 400;
-  const MOVE_CANCEL_PX = 10;
   const FLOATING_BAR_ID = "mouse-edit-floating-bar";
-  const STYLE_TAG_ID = "mouse-edit-helper-style";
 
   const DEFAULT_OPTIONS = {
     selector: "textarea, input[type='text']",
@@ -21,7 +18,6 @@
     onSelectionChange: null,
     labels: {
       copy: "복사",
-      paste: "붙여넣기",
       cut: "잘라내기",
       selectAll: "전체선택"
     }
@@ -40,21 +36,9 @@
     lastCaretTarget: null,
     activeElement: null,
     internalClipboard: "",
-    internalClipboardTime: 0,
-    lastExternalFocusTime: 0,
     floatingBar: null,
-    buttons: {
-      copy: null,
-      paste: null,
-      cut: null,
-      selectAll: null
-    },
     hideTimer: null,
     resetTapTimer: null,
-    longPressTimer: null,
-    longPressTriggered: false,
-    touchStartX: 0,
-    touchStartY: 0,
     suppressNextSelectionHide: false,
     isApplyingProgrammaticSelection: false
   };
@@ -83,16 +67,13 @@
     return (Date.now() - state.lastTouchTime) < TOUCH_GHOST_CLICK_GUARD_MS;
   }
 
-  function injectHelperStyle() {
-    if (document.getElementById(STYLE_TAG_ID)) return;
-    const style = document.createElement("style");
-    style.id = STYLE_TAG_ID;
-    style.textContent = [
-      "textarea, input[type='text'] {",
-      "  -webkit-touch-callout: none;",
-      "}"
-    ].join("\n");
-    document.head.appendChild(style);
+  // 터치·모바일 기기 여부 판별 (터치 환경에서는 OS 기본 메뉴와 충돌·권한 팝업을 피하기 위해 커스텀 플로팅바 미표시)
+  function isTouchEnvironment() {
+    if (isRecentTouchEvent()) return true;
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) {
+      return true;
+    }
+    return false;
   }
 
   // 스페이스 또는 기호로 구분되는 단어 경계 계산
@@ -183,14 +164,7 @@
     }, MULTI_TAP_WINDOW_MS);
   }
 
-  function clearLongPressTimer() {
-    if (state.longPressTimer) {
-      clearTimeout(state.longPressTimer);
-      state.longPressTimer = null;
-    }
-  }
-
-  function selectRangeAndShowBar(el, start, end) {
+  function selectRange(el, start, end, showBarOnDesktop) {
     if (!el || !isTextInputElement(el)) return;
     state.isApplyingProgrammaticSelection = true;
     state.activeElement = el;
@@ -200,7 +174,12 @@
     } catch (e) {
       // 일부 input 타입 예외 방어
     }
-    positionAndShowFloatingBar(el, false);
+
+    if (showBarOnDesktop && !isTouchEnvironment()) {
+      positionAndShowFloatingBar(el);
+    } else {
+      hideFloatingBar();
+    }
 
     requestAnimationFrame(function () {
       if (document.activeElement === el) {
@@ -211,7 +190,11 @@
         } catch (err) {
           // 예외 방어
         }
-        positionAndShowFloatingBar(el, false);
+        if (showBarOnDesktop && !isTouchEnvironment()) {
+          positionAndShowFloatingBar(el);
+        } else {
+          hideFloatingBar();
+        }
       }
       setTimeout(function () {
         state.isApplyingProgrammaticSelection = false;
@@ -219,14 +202,10 @@
     });
   }
 
-  function storeInternalClipboard(text) {
-    state.internalClipboard = text;
-    state.internalClipboardTime = Date.now();
-  }
-
+  // 클립보드 권한 팝업(clipboard.readText)을 유발하지 않는 쓰기 전용 복사 헬퍼
   function copyTextToClipboard(text, fallbackEl) {
     if (!text) return Promise.resolve(false);
-    storeInternalClipboard(text);
+    state.internalClipboard = text;
 
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       return navigator.clipboard.writeText(text).then(
@@ -239,41 +218,6 @@
       );
     }
     return Promise.resolve(execCommandCopyFallback(text, fallbackEl));
-  }
-
-  // 외부·내부 구분 없이 가장 최근에 복사된 텍스트를 우선 조회
-  function readLatestClipboardText() {
-    const hasExternalActivityAfterInternal =
-      state.lastExternalFocusTime > state.internalClipboardTime;
-
-    function readSystemClipboard() {
-      if (navigator.clipboard && typeof navigator.clipboard.readText === "function") {
-        return navigator.clipboard.readText().then(
-          function (txt) {
-            return typeof txt === "string" ? txt : "";
-          },
-          function () {
-            return "";
-          }
-        );
-      }
-      return Promise.resolve("");
-    }
-
-    if (hasExternalActivityAfterInternal) {
-      return readSystemClipboard().then(function (sysText) {
-        if (sysText) return sysText;
-        return state.internalClipboard || "";
-      });
-    }
-
-    if (state.internalClipboard) {
-      return readSystemClipboard().then(function (sysText) {
-        return sysText || state.internalClipboard;
-      });
-    }
-
-    return readSystemClipboard();
   }
 
   function execCommandCopyFallback(text, fallbackEl) {
@@ -329,7 +273,6 @@
       "box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);",
       "user-select: none;",
       "-webkit-user-select: none;",
-      "-webkit-touch-callout: none;",
       "word-break: keep-all;"
     ].join(" ");
 
@@ -338,7 +281,7 @@
       "color: #f8fafc;",
       "border: 1px solid #475569;",
       "border-radius: 4px;",
-      "padding: 4px 8px;",
+      "padding: 3px 8px;",
       "font-size: 0.74rem;",
       "font-weight: 700;",
       "line-height: 1.3;",
@@ -348,38 +291,35 @@
 
     const labels = state.options.labels || DEFAULT_OPTIONS.labels;
 
-    function createBarButton(action, label) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.dataset.action = action;
-      btn.textContent = label;
-      btn.style.cssText = btnStyle;
+    const btnCopy = document.createElement("button");
+    btnCopy.type = "button";
+    btnCopy.dataset.action = "copy";
+    btnCopy.textContent = labels.copy || "복사";
+    btnCopy.style.cssText = btnStyle;
 
+    const btnCut = document.createElement("button");
+    btnCut.type = "button";
+    btnCut.dataset.action = "cut";
+    btnCut.textContent = labels.cut || "잘라내기";
+    btnCut.style.cssText = btnStyle;
+
+    const btnSelectAll = document.createElement("button");
+    btnSelectAll.type = "button";
+    btnSelectAll.dataset.action = "selectAll";
+    btnSelectAll.textContent = labels.selectAll || "전체선택";
+    btnSelectAll.style.cssText = btnStyle;
+
+    [btnCopy, btnCut, btnSelectAll].forEach(function (btn) {
       btn.addEventListener("mousedown", function (e) {
         e.preventDefault();
         e.stopPropagation();
       });
-      btn.addEventListener("touchstart", function (e) {
-        e.stopPropagation();
-      }, { passive: true });
-      return btn;
-    }
-
-    const btnCopy = createBarButton("copy", labels.copy || "복사");
-    const btnPaste = createBarButton("paste", labels.paste || "붙여넣기");
-    const btnCut = createBarButton("cut", labels.cut || "잘라내기");
-    const btnSelectAll = createBarButton("selectAll", labels.selectAll || "전체선택");
+    });
 
     btnCopy.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
       handleCopyAction(btnCopy);
-    });
-
-    btnPaste.addEventListener("click", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      handlePasteAction(btnPaste);
     });
 
     btnCut.addEventListener("click", function (e) {
@@ -395,36 +335,11 @@
     });
 
     bar.appendChild(btnCopy);
-    bar.appendChild(btnPaste);
     bar.appendChild(btnCut);
     bar.appendChild(btnSelectAll);
     document.body.appendChild(bar);
-
     state.floatingBar = bar;
-    state.buttons = {
-      copy: btnCopy,
-      paste: btnPaste,
-      cut: btnCut,
-      selectAll: btnSelectAll
-    };
     return bar;
-  }
-
-  function updateFloatingBarButtons(hasSelection) {
-    ensureFloatingBar();
-    // 선택 블록이 없을 때(0.4초 롱프레스)는 '붙여넣기'·'전체선택' 표시
-    if (state.buttons.copy) {
-      state.buttons.copy.style.display = hasSelection ? "inline-block" : "none";
-    }
-    if (state.buttons.cut) {
-      state.buttons.cut.style.display = hasSelection ? "inline-block" : "none";
-    }
-    if (state.buttons.paste) {
-      state.buttons.paste.style.display = "inline-block";
-    }
-    if (state.buttons.selectAll) {
-      state.buttons.selectAll.style.display = "inline-block";
-    }
   }
 
   function flashButtonLabel(btn, tempText) {
@@ -452,44 +367,6 @@
       if (ok || state.internalClipboard) {
         flashButtonLabel(btn, "복사됨");
       }
-    });
-  }
-
-  function insertTextAtCaret(el, pasteText) {
-    const start = el.selectionStart || 0;
-    const end = el.selectionEnd || 0;
-    const before = el.value.slice(0, start);
-    const after = el.value.slice(end);
-    const nextCaret = start + pasteText.length;
-
-    el.value = before + pasteText + after;
-    el.focus({ preventScroll: true });
-    try {
-      el.setSelectionRange(nextCaret, nextCaret);
-    } catch (e) {
-      // 예외 방어
-    }
-    state.lastCaretTarget = el;
-    state.lastCaretPos = nextCaret;
-
-    notifyTextChange(el);
-    hideFloatingBar();
-  }
-
-  function handlePasteAction(btn) {
-    const el = state.activeElement;
-    if (!el || !isTextInputElement(el)) return;
-    if (el.readOnly || el.disabled) return;
-
-    readLatestClipboardText().then(function (pasteText) {
-      if (pasteText) {
-        insertTextAtCaret(el, pasteText);
-        return;
-      }
-
-      // 모바일 브라우저가 clipboard.readText()를 차단·빈값 반환한 외부 복사 대비 직접 붙여넣기 대기
-      el.focus({ preventScroll: true });
-      flashButtonLabel(btn, "직접붙여넣기");
     });
   }
 
@@ -529,7 +406,7 @@
 
     const totalLen = el.value.length;
     state.suppressNextSelectionHide = true;
-    selectRangeAndShowBar(el, 0, totalLen);
+    selectRange(el, 0, totalLen, true);
     setTimeout(function () {
       state.suppressNextSelectionHide = false;
     }, 120);
@@ -569,7 +446,12 @@
     };
   }
 
-  function positionAndShowFloatingBar(el, allowCollapsedCaret) {
+  function positionAndShowFloatingBar(el) {
+    if (isTouchEnvironment()) {
+      hideFloatingBar();
+      return;
+    }
+
     if (!el || !isTextInputElement(el)) {
       hideFloatingBar();
       return;
@@ -577,14 +459,10 @@
 
     const start = el.selectionStart || 0;
     const end = el.selectionEnd || 0;
-    const hasSelection = end > start;
-
-    if (!hasSelection && !allowCollapsedCaret) {
+    if (end <= start) {
       hideFloatingBar();
       return;
     }
-
-    updateFloatingBarButtons(hasSelection);
 
     const bar = ensureFloatingBar();
     bar.style.display = "inline-flex";
@@ -616,7 +494,7 @@
     bar.style.top = Math.round(top) + "px";
     bar.style.visibility = "visible";
 
-    if (hasSelection && typeof state.options.onSelectionChange === "function") {
+    if (typeof state.options.onSelectionChange === "function") {
       state.options.onSelectionChange(el, start, end, el.value.slice(start, end));
     }
   }
@@ -634,13 +512,17 @@
     }
     state.hideTimer = setTimeout(function () {
       if (state.isApplyingProgrammaticSelection) return;
+      if (isTouchEnvironment()) {
+        hideFloatingBar();
+        return;
+      }
       const active = document.activeElement;
       if (active && isTargetElement(active) && isTextInputElement(active)) {
         state.activeElement = active;
         const start = active.selectionStart || 0;
         const end = active.selectionEnd || 0;
         if (end > start) {
-          positionAndShowFloatingBar(active, false);
+          positionAndShowFloatingBar(active);
           return;
         }
       }
@@ -710,7 +592,7 @@
       e.preventDefault();
       const pos = resolveAnchorCaret(target);
       const wordRange = findWordRange(target.value, pos);
-      selectRangeAndShowBar(target, wordRange.start, wordRange.end);
+      selectRange(target, wordRange.start, wordRange.end, true);
       return;
     }
 
@@ -718,7 +600,7 @@
       e.preventDefault();
       const pos = resolveAnchorCaret(target);
       const paraRange = findParagraphRange(target.value, pos);
-      selectRangeAndShowBar(target, paraRange.start, paraRange.end);
+      selectRange(target, paraRange.start, paraRange.end, true);
     }
   }
 
@@ -742,67 +624,18 @@
     }
   }
 
-  // 모바일 터치 시작: 0.4초 길게 누르기 타이머 시작 및 바깥 탭 닫기
-  function handleTouchStart(e) {
+  function handleTouchStart() {
     state.lastTouchTime = Date.now();
-    state.longPressTriggered = false;
-    clearLongPressTimer();
-
-    const target = e.target;
-    if (target && target.closest("#" + FLOATING_BAR_ID)) {
-      return;
-    }
-
-    if (!isTargetElement(target) || !isTextInputElement(target)) {
-      hideFloatingBar();
-      resetTapCounter();
-      return;
-    }
-
-    const touch = (e.touches && e.touches[0]) || null;
-    state.touchStartX = touch ? touch.clientX : 0;
-    state.touchStartY = touch ? touch.clientY : 0;
-
-    // 0.4초 길게 누르면 커서 위치에 '붙여넣기'·'전체선택' 플로팅바 표시
-    state.longPressTimer = setTimeout(function () {
-      state.longPressTriggered = true;
-      state.activeElement = target;
-      resetTapCounter();
-      target.focus({ preventScroll: true });
-      recordCaretForElement(target);
-      positionAndShowFloatingBar(target, true);
-    }, LONG_PRESS_MS);
+    hideFloatingBar();
   }
 
-  function handleTouchMove(e) {
-    if (!state.longPressTimer) return;
-    const touch = (e.touches && e.touches[0]) || null;
-    if (!touch) return;
-
-    const dx = Math.abs(touch.clientX - state.touchStartX);
-    const dy = Math.abs(touch.clientY - state.touchStartY);
-    if (dx > MOVE_CANCEL_PX || dy > MOVE_CANCEL_PX) {
-      clearLongPressTimer();
-    }
-  }
-
-  // 모바일 터치 종료: 1탭(순수 커서 이동), 2탭(단어), 3탭(단락)
+  // 모바일 터치: 2탭(한 단어), 3탭(한 단락) 블록 선택만 담당하고 OS 기본 메뉴·붙여넣기에 위임
   function handleTouchEnd(e) {
     state.lastTouchTime = Date.now();
-    clearLongPressTimer();
+    hideFloatingBar();
 
     const target = e.target;
-    if (target && target.closest("#" + FLOATING_BAR_ID)) {
-      return;
-    }
-
-    if (state.longPressTriggered) {
-      state.longPressTriggered = false;
-      return;
-    }
-
     if (!isTargetElement(target) || !isTextInputElement(target)) {
-      hideFloatingBar();
       resetTapCounter();
       return;
     }
@@ -826,36 +659,22 @@
 
       if (state.tapCount === 1) {
         recordCaretForElement(el);
-        if (el.selectionStart === el.selectionEnd) {
-          hideFloatingBar();
-        } else {
-          positionAndShowFloatingBar(el, false);
-        }
         return;
       }
 
       const pos = resolveAnchorCaret(el);
       if (state.tapCount === 2) {
         const wordRange = findWordRange(el.value, pos);
-        selectRangeAndShowBar(el, wordRange.start, wordRange.end);
+        selectRange(el, wordRange.start, wordRange.end, false);
         return;
       }
 
       if (state.tapCount >= 3) {
         const paraRange = findParagraphRange(el.value, pos);
-        selectRangeAndShowBar(el, paraRange.start, paraRange.end);
+        selectRange(el, paraRange.start, paraRange.end, false);
         resetTapCounter();
       }
     }, 25);
-  }
-
-  function handleContextMenu(e) {
-    const target = e.target;
-    if (isTargetElement(target) && isTextInputElement(target)) {
-      if (isRecentTouchEvent() || (window.matchMedia && window.matchMedia("(pointer: coarse)").matches)) {
-        e.preventDefault();
-      }
-    }
   }
 
   function handleMouseDownOutside(e) {
@@ -867,30 +686,12 @@
     }
   }
 
-  function handleInputOrTyping(e) {
-    if (isTargetElement(e.target)) {
-      hideFloatingBar();
-    }
-  }
-
-  function handleNativeCopyOrCut(e) {
-    const target = e.target;
-    if (!isTargetElement(target) || !isTextInputElement(target)) return;
-    const start = target.selectionStart || 0;
-    const end = target.selectionEnd || 0;
-    if (end > start) {
-      storeInternalClipboard(target.value.slice(start, end));
-    }
-  }
-
-  function handleWindowFocusOrVisibility() {
-    if (!document.hidden && document.hasFocus()) {
-      state.lastExternalFocusTime = Date.now();
-    }
-  }
-
   function handleSelectionChange() {
     if (state.isApplyingProgrammaticSelection) return;
+    if (isTouchEnvironment()) {
+      hideFloatingBar();
+      return;
+    }
     const active = document.activeElement;
     if (!active || !isTargetElement(active) || !isTextInputElement(active)) {
       if (!state.suppressNextSelectionHide) {
@@ -907,27 +708,19 @@
   function bindGlobalEvents() {
     if (state.initialized) return;
 
-    injectHelperStyle();
-
     document.addEventListener("mousedown", handleMouseDownOutside, true);
     document.addEventListener("mouseup", handleMouseUp, true);
     document.addEventListener("click", handleMouseClick, false);
     document.addEventListener("touchstart", handleTouchStart, { capture: true, passive: true });
-    document.addEventListener("touchmove", handleTouchMove, { capture: true, passive: true });
     document.addEventListener("touchend", handleTouchEnd, { capture: true, passive: true });
-    document.addEventListener("touchcancel", clearLongPressTimer, { capture: true, passive: true });
-    document.addEventListener("contextmenu", handleContextMenu, true);
-    document.addEventListener("input", handleInputOrTyping, true);
-    document.addEventListener("copy", handleNativeCopyOrCut, true);
-    document.addEventListener("cut", handleNativeCopyOrCut, true);
     document.addEventListener("selectionchange", handleSelectionChange);
-    window.addEventListener("focus", handleWindowFocusOrVisibility);
-    document.addEventListener("visibilitychange", handleWindowFocusOrVisibility);
+    document.addEventListener("keyup", scheduleFloatingBarUpdate);
     window.addEventListener("scroll", hideFloatingBar, true);
     window.addEventListener("resize", function () {
-      if (state.floatingBar && state.floatingBar.style.display !== "none" && state.activeElement) {
-        const hasSel = (state.activeElement.selectionEnd || 0) > (state.activeElement.selectionStart || 0);
-        positionAndShowFloatingBar(state.activeElement, !hasSel);
+      if (isTouchEnvironment()) {
+        hideFloatingBar();
+      } else if (state.floatingBar && state.floatingBar.style.display !== "none" && state.activeElement) {
+        positionAndShowFloatingBar(state.activeElement);
       }
     });
 
@@ -949,7 +742,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.9",
+    version: "v1.10",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
