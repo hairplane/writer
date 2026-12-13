@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.06): 집중모드 해제 시 스크롤 과정 없이 해당 창 최상단 즉시 배치(scrollSectionToTopInstant) 및 모바일 가상 키보드 팝업 시 편집 대상 창 최상단 즉시 이동 로직(initMobileKeyboardSnap) 추가
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.06) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
+- app.js (v7.07): 초기 로드 시 Gemini API 키 설정 여부에 따라 'API 키 설정' 창 자동 접힘(설정됨)/열림(미설정) 분기 처리 추가
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.07) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
 ========================================================================== */
 
-window._V_APP = "v7.06";
+window._V_APP = "v7.07";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -1683,6 +1683,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
   // 초기 기본 접힘 상태: 예비 문단 보관(snippets)
   executeToggleSection('snippets');
+
+  // 초기 기본 접힘 분기: API 키가 이미 설정되어 있으면 접힘, 미설정이면 열림 유지
+  const savedApiKey = $('apiKeyInput') ? $('apiKeyInput').value.trim() : '';
+  if (savedApiKey) {
+    executeToggleSection('api');
+  }
 
   initFieldStates();
   initMetaHistory();
