@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.07): 초기 로드 시 Gemini API 키 설정 여부에 따라 'API 키 설정' 창 자동 접힘(설정됨)/열림(미설정) 분기 처리 추가
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.07) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
+- app.js (v7.08): api.js의 정식 requestAiRefine()을 덮어쓰던 중복 구버전 requestAiRefine() 함수 제거 및 BOM 최신화
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.08) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
 ========================================================================== */
 
-window._V_APP = "v7.07";
+window._V_APP = "v7.08";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -1409,7 +1409,7 @@ function cancelCurrentWork() {
   });
 }
 
-// 7. 복사 및 AI 요청 연동
+// 7. 복사 (AI 실행 requestAiRefine은 api.js에서 담당)
 function copyContent(elementId, btn) {
   const el = $(elementId);
   if (!el) return;
@@ -1440,51 +1440,6 @@ function copyContent(elementId, btn) {
     el.select();
     document.execCommand('copy');
     onCopied();
-  }
-}
-
-async function requestAiRefine() {
-  const apiKey = $('apiKeyInput') ? $('apiKeyInput').value.trim() : '';
-  const intent = $('draftIntent') ? $('draftIntent').value.trim() : '';
-  const promptReq = $('promptReqText') ? $('promptReqText').value.trim() : '';
-  const completed = $('completedText') ? $('completedText').value.trim() : '';
-  const newDraft = $('newDraftText') ? $('newDraftText').value.trim() : '';
-
-  if (!apiKey) {
-    return showMacAlert('API 키 필요', '먼저 API 키 설정 창에서 Gemini API 키를 저장해주세요.');
-  }
-
-  if (!intent && !promptReq && !newDraft) {
-    return showMacAlert('입력 확인', '작성할 내용, Prompt, 또는 추가 단락 중 하나 이상을 입력해주세요.');
-  }
-
-  const aiEl = $('aiRefinedText');
-  if (!aiEl) return;
-
-  const aiBody = $('body_aiRefined');
-  if (aiBody && aiBody.style.display === 'none') {
-    toggleSection('aiRefined');
-  }
-
-  const origVal = aiEl.value;
-  aiEl.value = '⏳ Gemini AI가 글을 다듬고 있습니다...';
-  aiEl.disabled = true;
-
-  try {
-    const refined = await callGeminiRefineAPI(apiKey, {
-      intent: intent,
-      promptReq: promptReq,
-      completed: completed,
-      newDraft: newDraft
-    });
-    aiEl.value = refined;
-    handleFieldInput('aiRefined');
-  } catch (err) {
-    aiEl.value = origVal;
-    showMacAlert('AI 요청 실패', err.message || 'AI 응답 처리 중 오류가 발생했습니다.');
-  } finally {
-    aiEl.disabled = false;
-    autoResizeTextarea(aiEl, 90);
   }
 }
 
