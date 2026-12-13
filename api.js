@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v1.10): 드롭다운(#apiModelSelect)을 무료 등급 권장 / 사용 가능과 유료 전용 / 무료 제한 두 optgroup으로 분리 표시하고, 실제 AI 실행 성공·할당량 오류(429·403) 결과를 localStorage에 자동 학습해 모델 그룹을 실시간 갱신하도록 구현, 최신 BOM 동기화
-[BOM] index(v7.03) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.02) / core.css(v1.2) / style.css(v7.06)
+- api.js (v1.11): app.js 초기화 호출에 대응하는 initApiKeyManager() 추가(#apiActionBtn 클릭·#apiKeyInput 입력 이벤트 바인딩 및 초기 키 상태 자동 동기화)
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.07) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
 ========================================================================== */
 
-window._V_API = "v1.10";
+window._V_API = "v1.11";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
@@ -21,6 +21,23 @@ const AI_SYSTEM_INSTRUCTION = [
   "2. '알겠습니다', '요청하신 내용입니다' 같은 인사말, 서론, 부연 설명은 절대 붙이지 마세요.",
   "3. [Prompt]에서 별도로 요청하지 않는 한 마크다운 기호(**, ##, ``` 등)를 쓰지 말고, 바로 복사해 붙여넣을 수 있는 순수 결과 텍스트만 출력하세요."
 ].join("\n");
+
+// 0-0. API 키 매니저 초기화 (app.js DOMContentLoaded에서 호출)
+function initApiKeyManager() {
+  const input = $('apiKeyInput');
+  if (input && !input.dataset.bound) {
+    input.dataset.bound = "1";
+    input.addEventListener('input', checkKeyInputState);
+  }
+
+  const btn = $('apiActionBtn');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = "1";
+    btn.addEventListener('click', handleApiActionClick);
+  }
+
+  checkApiKeyStatus();
+}
 
 function getStoredApiKey() {
   return (localStorage.getItem(API_KEY_STORAGE_KEY) || "").trim();
