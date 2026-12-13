@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.05): 화면 BOM 팝오버(initBOMVersionDisplay) 및 툴팁에 mouse_edit.js(window._V_MOUSE_EDIT) 항목 추가 및 최신 BOM 동기화
-[BOM] index(v7.07) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.1)
+- app.js (v7.06): 집중모드 해제 시 스크롤 과정 없이 해당 창 최상단 즉시 배치(scrollSectionToTopInstant) 및 모바일 가상 키보드 팝업 시 편집 대상 창 최상단 즉시 이동 로직(initMobileKeyboardSnap) 추가
+[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.06) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
 ========================================================================== */
 
-window._V_APP = "v7.05";
+window._V_APP = "v7.06";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -96,7 +96,7 @@ function initBOMVersionDisplay() {
   }
 }
 
-// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 9 표준 준수)
+// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 8 표준 준수)
 function showMacAlert(title, message, callback) {
   const modal = $('unsaved-modal');
   if (!modal) return;
@@ -395,7 +395,8 @@ function toggleAllSections() {
   }
 }
 
-function scrollSectionToCenter(key) {
+// 특정 섹션을 고정 헤더 바로 아래(최상단)로 애니메이션 없이 즉시 배치
+function scrollSectionToTopInstant(key) {
   const container = document.querySelector('.container');
   const sec = $('sec_' + key);
   if (!container || !sec) return;
@@ -407,18 +408,64 @@ function scrollSectionToCenter(key) {
   const secRect = sec.getBoundingClientRect();
 
   const secTopInContainer = (secRect.top - containerRect.top) + container.scrollTop;
-  const visibleHeight = container.clientHeight - headerH;
+  const targetScrollTop = Math.max(0, secTopInContainer - headerH - 4);
 
-  let targetScrollTop;
-  if (sec.offsetHeight >= visibleHeight) {
-    targetScrollTop = secTopInContainer - headerH - 8;
-  } else {
-    targetScrollTop = secTopInContainer - headerH - (visibleHeight - sec.offsetHeight) / 2;
+  container.scrollTop = targetScrollTop;
+}
+
+// 모바일(터치) 환경에서 가상 키보드 팝업 시 편집 대상 창을 최상단으로 즉시 이동
+function initMobileKeyboardSnap() {
+  const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!isCoarsePointer) return;
+
+  function findSectionKeyFromElement(el) {
+    if (!el || !(el instanceof Element)) return null;
+    const tag = el.tagName ? el.tagName.toUpperCase() : '';
+    if (tag !== 'TEXTAREA' && tag !== 'INPUT') return null;
+
+    const secEl = el.closest('[id^="sec_"]');
+    if (!secEl || !secEl.id) return null;
+    return secEl.id.replace(/^sec_/, '');
   }
 
-  container.scrollTo({
-    top: Math.max(0, targetScrollTop),
-    behavior: 'smooth'
+  function snapFocusedSectionToTop() {
+    if (document.body.classList.contains('mode-focus')) return;
+    const key = findSectionKeyFromElement(document.activeElement);
+    if (!key) return;
+
+    scrollSectionToTopInstant(key);
+    requestAnimationFrame(function() {
+      scrollSectionToTopInstant(key);
+    });
+    setTimeout(function() {
+      scrollSectionToTopInstant(key);
+    }, 80);
+  }
+
+  let lastViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function() {
+      const currentH = window.visualViewport.height;
+      const keyboardOpened = currentH < lastViewportHeight - 80;
+      lastViewportHeight = currentH;
+
+      if (keyboardOpened) {
+        snapFocusedSectionToTop();
+      }
+    });
+  }
+
+  // 가상 키보드가 이미 올라와 있는 상태에서 다른 섹션 입력창으로 이동한 경우 대응
+  document.addEventListener('focusin', function(e) {
+    if (document.body.classList.contains('mode-focus')) return;
+    const key = findSectionKeyFromElement(e.target);
+    if (!key) return;
+
+    const currentVH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    if (currentVH < window.innerHeight - 100) {
+      snapFocusedSectionToTop();
+    }
   });
 }
 
@@ -430,18 +477,15 @@ function toggleFocusView(key, manageHistory = true) {
     SECTION_CONFIGS,
     currentFocusedKey,
     manageHistory,
-    function() { resizeAllTextareas(); },
+    function() {
+      resizeAllTextareas();
+      // 집중 모드 해제 직후 브라우저 페인트 전에 동기적으로 최상단 좌표 계산 및 즉시 적용
+      if (prevFocusedKey) {
+        scrollSectionToTopInstant(prevFocusedKey);
+      }
+    },
     null
   );
-
-  // 집중 모드에서 복귀한 경우 해당 창을 고정 헤더 아래 화면 중앙으로 부드럽게 이동
-  if (prevFocusedKey && !currentFocusedKey) {
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        scrollSectionToCenter(prevFocusedKey);
-      });
-    });
-  }
 }
 
 window.addEventListener('popstate', function() {
@@ -1447,6 +1491,7 @@ async function requestAiRefine() {
 // 8. 앱 초기화 및 이벤트 바인딩
 document.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
+  initMobileKeyboardSnap();
 
   if (typeof initApiKeyManager === 'function') {
     initApiKeyManager();
