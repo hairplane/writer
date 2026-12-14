@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.10): 모바일 가상 키보드 팝업 시 포커스·IME 세션을 끊는 initMobileKeyboardSnap() 강제 스크롤 제거 및 focusout 시 isImeComposing 안전 초기화 추가
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.10) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.11)
+- app.js (v7.11): window.resize 시 현재 포커스된 입력창의 높이 리셋을 제외하여 모바일 가상 키보드 팝업 및 첫 창 한글 IME 세션 보호
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.11) / core.css(v1.02) / style.css(v7.12) / mouse_edit.js(v1.12)
 ========================================================================== */
 
-window._V_APP = "v7.10";
+window._V_APP = "v7.11";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -442,11 +442,14 @@ function markDirty() {
   updateHeaderActionButtons();
 }
 
-function resizeAllTextareas() {
+function resizeAllTextareas(skipFocused) {
   if (document.body.classList.contains('mode-focus')) return;
+  const activeEl = document.activeElement;
   SECTION_CONFIGS.forEach(function(cfg) {
     const el = $(cfg.id);
-    if (el) autoResizeTextarea(el, cfg.minH);
+    if (!el) return;
+    if (skipFocused && (el === activeEl || isImeComposing)) return;
+    autoResizeTextarea(el, cfg.minH);
   });
 }
 
@@ -1419,6 +1422,10 @@ document.addEventListener('DOMContentLoaded', function() {
     isImeComposing = false;
   }, true);
 
+  window.addEventListener('blur', function() {
+    isImeComposing = false;
+  });
+
   if (typeof initApiKeyManager === 'function') {
     initApiKeyManager();
   }
@@ -1626,5 +1633,5 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 window.addEventListener('resize', function() {
-  resizeAllTextareas();
+  resizeAllTextareas(true);
 });
