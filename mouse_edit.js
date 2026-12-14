@@ -1,12 +1,12 @@
 /* ==========================================================================
-- mouse_edit.js (v1.10): 절충안 반영 — 더블/트리플 탭 및 드래그 블록 선택은 유지하고 navigator.clipboard.readText() 클립보드 권한 팝업 유발 코드 제거, 터치·모바일 환경에서 OS 기본 복사/붙여넣기 메뉴가 막히지 않도록 커스텀 플로팅바 비활성화 및 contextmenu 차단 해제
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.05) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
+- mouse_edit.js (v1.11): 모바일 미포커스 입력창 첫 탭 시 멀티탭·선택 개입 차단(단번에 키보드 팝업) 및 한글 IME 조합 중(compositionstart/end) 커서·선택 간섭 방지 로직 추가
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.08) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.11)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.10";
+  window._V_MOUSE_EDIT = "v1.11";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
@@ -32,6 +32,8 @@
     lastTapTime: 0,
     lastTapTarget: null,
     lastTouchTime: 0,
+    touchStartedFocused: false,
+    isComposing: false,
     lastCaretPos: 0,
     lastCaretTarget: null,
     activeElement: null,
@@ -165,7 +167,7 @@
   }
 
   function selectRange(el, start, end, showBarOnDesktop) {
-    if (!el || !isTextInputElement(el)) return;
+    if (!el || !isTextInputElement(el) || state.isComposing) return;
     state.isApplyingProgrammaticSelection = true;
     state.activeElement = el;
     el.focus({ preventScroll: true });
@@ -182,7 +184,7 @@
     }
 
     requestAnimationFrame(function () {
-      if (document.activeElement === el) {
+      if (document.activeElement === el && !state.isComposing) {
         try {
           if (el.selectionStart !== start || el.selectionEnd !== end) {
             el.setSelectionRange(start, end);
@@ -506,12 +508,12 @@
   }
 
   function scheduleFloatingBarUpdate() {
-    if (state.isApplyingProgrammaticSelection) return;
+    if (state.isApplyingProgrammaticSelection || state.isComposing) return;
     if (state.hideTimer) {
       clearTimeout(state.hideTimer);
     }
     state.hideTimer = setTimeout(function () {
-      if (state.isApplyingProgrammaticSelection) return;
+      if (state.isApplyingProgrammaticSelection || state.isComposing) return;
       if (isTouchEnvironment()) {
         hideFloatingBar();
         return;
@@ -624,15 +626,28 @@
     }
   }
 
-  function handleTouchStart() {
+  function handleTouchStart(e) {
     state.lastTouchTime = Date.now();
     hideFloatingBar();
+
+    const target = e.target;
+    state.touchStartedFocused = Boolean(
+      target &&
+      isTargetElement(target) &&
+      isTextInputElement(target) &&
+      document.activeElement === target
+    );
   }
 
-  // 모바일 터치: 2탭(한 단어), 3탭(한 단락) 블록 선택만 담당하고 OS 기본 메뉴·붙여넣기에 위임
+  // 모바일 터치: 미포커스 첫 탭은 OS 기본 포커스·키보드 팝업에 완전히 위임하고, 이미 포커스된 상태의 2탭/3탭만 선택 처리
   function handleTouchEnd(e) {
     state.lastTouchTime = Date.now();
     hideFloatingBar();
+
+    if (state.isComposing) {
+      resetTapCounter();
+      return;
+    }
 
     const target = e.target;
     if (!isTargetElement(target) || !isTextInputElement(target)) {
@@ -640,8 +655,17 @@
       return;
     }
 
+    // 포커스가 없던 입력창을 처음 탭한 경우 멀티탭/선택 개입 완전 생략 (가상 키보드 1탭 즉시 팝업 보장)
+    if (!state.touchStartedFocused) {
+      resetTapCounter();
+      state.activeElement = target;
+      return;
+    }
+
     const el = target;
     setTimeout(function () {
+      if (state.isComposing || document.activeElement !== el) return;
+
       const now = Date.now();
       const sameEl = state.lastTapTarget === el;
       const withinWindow = (now - state.lastTapTime) <= MULTI_TAP_WINDOW_MS;
@@ -687,7 +711,7 @@
   }
 
   function handleSelectionChange() {
-    if (state.isApplyingProgrammaticSelection) return;
+    if (state.isApplyingProgrammaticSelection || state.isComposing) return;
     if (isTouchEnvironment()) {
       hideFloatingBar();
       return;
@@ -705,6 +729,16 @@
     }
   }
 
+  function handleCompositionStart() {
+    state.isComposing = true;
+    resetTapCounter();
+    hideFloatingBar();
+  }
+
+  function handleCompositionEnd() {
+    state.isComposing = false;
+  }
+
   function bindGlobalEvents() {
     if (state.initialized) return;
 
@@ -713,6 +747,8 @@
     document.addEventListener("click", handleMouseClick, false);
     document.addEventListener("touchstart", handleTouchStart, { capture: true, passive: true });
     document.addEventListener("touchend", handleTouchEnd, { capture: true, passive: true });
+    document.addEventListener("compositionstart", handleCompositionStart, true);
+    document.addEventListener("compositionend", handleCompositionEnd, true);
     document.addEventListener("selectionchange", handleSelectionChange);
     document.addEventListener("keyup", scheduleFloatingBarUpdate);
     window.addEventListener("scroll", hideFloatingBar, true);
@@ -742,7 +778,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.10",
+    version: "v1.11",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
