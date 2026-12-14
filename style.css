@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v7.11): 창이 닫혀 .traffic-btn.is-closed 상태가 되어도 명도·채도가 변하지 않도록 .traffic-btn.is-closed 스타일을 중립화해 그룹별 신호등 색상 유지, --v-style-css: "v7.11" 및 최신 BOM 동기화
-[BOM] index(v7.06) / core.js(v1.2) / sheet.js(v7.00) / api.js(v1.10) / app.js(v7.04) / core.css(v1.2) / style.css(v7.11)
+- style.css (v7.12): 모바일 뷰포트 이중 높이 충돌 정리(html, body 단일 height: 100%) 및 input·textarea 터치 즉시 포커스·텍스트 선택(touch-action: manipulation, user-select: text) 명시
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.10) / core.css(v1.02) / style.css(v7.12) / mouse_edit.js(v1.12)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v7.11";
+  --v-style-css: "v7.12";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -12,13 +12,13 @@
   --border-light: #e2e8f0;
   --text-main: #0f172a;
   --text-sub: #64748b;
-  --app-height: 100dvh;
 }
 
-/* 0. 모바일 브라우저 주소창 축소/확대 및 바운스 유동 완벽 봉쇄 (고정 뷰포트 기법) */
+/* 0. 모바일 브라우저 주소창 축소/확대 및 바운스 유동 봉쇄 (단일 높이 기준) */
 html, body {
   height: 100%;
-  max-height: 100%;
+  margin: 0;
+  padding: 0;
   overflow: hidden;
   overscroll-behavior: none;
   overscroll-behavior-y: none;
@@ -30,11 +30,15 @@ body {
   color: var(--text-main);
   line-height: 1.45;
   word-break: keep-all;
-  padding: 0;
-  margin: 0;
-  min-height: var(--app-height);
   display: flex;
   flex-direction: column;
+}
+
+/* 모든 입력창의 모바일 첫 탭 지연 방지 및 텍스트 선택 보장 */
+input, textarea {
+  touch-action: manipulation;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 /* 1. 컨테이너 뼈대 (앱 전체 내부 독립 스크롤 영역으로 격리) */
