@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.09): 한글 IME 조합 중(compositionstart/end) textarea 높이 재계산(autoResizeTextarea) 보류 및 조합 완료 직후 일괄 반영 처리 추가
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.09) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.11)
+- app.js (v7.10): 모바일 가상 키보드 팝업 시 포커스·IME 세션을 끊는 initMobileKeyboardSnap() 강제 스크롤 제거 및 focusout 시 isImeComposing 안전 초기화 추가
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.10) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.11)
 ========================================================================== */
 
-window._V_APP = "v7.09";
+window._V_APP = "v7.10";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -97,7 +97,7 @@ function initBOMVersionDisplay() {
   }
 }
 
-// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 8 표준 준수)
+// 0-1. Mac 스타일 범용 커스텀 모달 엔진 (규칙 9 표준 준수)
 function showMacAlert(title, message, callback) {
   const modal = $('unsaved-modal');
   if (!modal) return;
@@ -412,62 +412,6 @@ function scrollSectionToTopInstant(key) {
   const targetScrollTop = Math.max(0, secTopInContainer - headerH - 4);
 
   container.scrollTop = targetScrollTop;
-}
-
-// 모바일(터치) 환경에서 가상 키보드 팝업 시 편집 대상 창을 최상단으로 즉시 이동
-function initMobileKeyboardSnap() {
-  const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (!isCoarsePointer) return;
-
-  function findSectionKeyFromElement(el) {
-    if (!el || !(el instanceof Element)) return null;
-    const tag = el.tagName ? el.tagName.toUpperCase() : '';
-    if (tag !== 'TEXTAREA' && tag !== 'INPUT') return null;
-
-    const secEl = el.closest('[id^="sec_"]');
-    if (!secEl || !secEl.id) return null;
-    return secEl.id.replace(/^sec_/, '');
-  }
-
-  function snapFocusedSectionToTop() {
-    if (document.body.classList.contains('mode-focus')) return;
-    const key = findSectionKeyFromElement(document.activeElement);
-    if (!key) return;
-
-    scrollSectionToTopInstant(key);
-    requestAnimationFrame(function() {
-      scrollSectionToTopInstant(key);
-    });
-    setTimeout(function() {
-      scrollSectionToTopInstant(key);
-    }, 80);
-  }
-
-  let lastViewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-
-  if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', function() {
-      const currentH = window.visualViewport.height;
-      const keyboardOpened = currentH < lastViewportHeight - 80;
-      lastViewportHeight = currentH;
-
-      if (keyboardOpened) {
-        snapFocusedSectionToTop();
-      }
-    });
-  }
-
-  // 가상 키보드가 이미 올라와 있는 상태에서 다른 섹션 입력창으로 이동한 경우 대응
-  document.addEventListener('focusin', function(e) {
-    if (document.body.classList.contains('mode-focus')) return;
-    const key = findSectionKeyFromElement(e.target);
-    if (!key) return;
-
-    const currentVH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-    if (currentVH < window.innerHeight - 100) {
-      snapFocusedSectionToTop();
-    }
-  });
 }
 
 function toggleFocusView(key, manageHistory = true) {
@@ -1451,7 +1395,6 @@ function copyContent(elementId, btn) {
 // 8. 앱 초기화 및 이벤트 바인딩
 document.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
-  initMobileKeyboardSnap();
 
   // 한글 IME 조합 상태 추적 및 조합 완료 직후 높이 일괄 반영
   document.addEventListener('compositionstart', function() {
@@ -1470,6 +1413,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (cfg) {
       autoResizeTextarea(target, cfg.minH);
     }
+  }, true);
+
+  document.addEventListener('focusout', function() {
+    isImeComposing = false;
   }, true);
 
   if (typeof initApiKeyManager === 'function') {
