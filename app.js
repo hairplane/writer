@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.08): api.js의 정식 requestAiRefine()을 덮어쓰던 중복 구버전 requestAiRefine() 함수 제거 및 BOM 최신화
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.08) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
+- app.js (v7.09): 한글 IME 조합 중(compositionstart/end) textarea 높이 재계산(autoResizeTextarea) 보류 및 조합 완료 직후 일괄 반영 처리 추가
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.09) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.11)
 ========================================================================== */
 
-window._V_APP = "v7.08";
+window._V_APP = "v7.09";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -15,6 +15,7 @@ let currentPostHidden = "N";
 let previousPostBackup = null;
 
 let currentFocusedKey = null;
+let isImeComposing = false;
 
 // 선택 글 정보 창 전용 취소/복원 히스토리 스택
 let metaHistory = [];
@@ -556,7 +557,11 @@ function handleFieldInput(key) {
     if (stack.length > 50) stack.shift();
   }
 
-  autoResizeTextarea(el, cfg.minH);
+  // 한글 IME 조합 중에는 textarea 높이 리셋(autoResizeTextarea)을 보류하여 모바일 조합 깨짐 방지
+  const composingNow = isImeComposing || Boolean(window.event && window.event.isComposing);
+  if (!composingNow) {
+    autoResizeTextarea(el, cfg.minH);
+  }
   updateStat(key, val);
   updateFieldToolbarButtons(key);
   recomputeDirtyState();
@@ -1448,6 +1453,25 @@ document.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
   initMobileKeyboardSnap();
 
+  // 한글 IME 조합 상태 추적 및 조합 완료 직후 높이 일괄 반영
+  document.addEventListener('compositionstart', function() {
+    isImeComposing = true;
+  }, true);
+
+  document.addEventListener('compositionend', function(e) {
+    isImeComposing = false;
+    const target = e.target;
+    if (!target) return;
+    if (target.id === 'postSummary') {
+      autoResizeTextarea(target, 36);
+      return;
+    }
+    const cfg = SECTION_CONFIGS.find(function(c) { return c.id === target.id; });
+    if (cfg) {
+      autoResizeTextarea(target, cfg.minH);
+    }
+  }, true);
+
   if (typeof initApiKeyManager === 'function') {
     initApiKeyManager();
   }
@@ -1557,8 +1581,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
   const summaryInput = $('postSummary');
   if (summaryInput) {
-    summaryInput.addEventListener('input', function() {
-      autoResizeTextarea(summaryInput, 36);
+    summaryInput.addEventListener('input', function(e) {
+      if (!isImeComposing && !(e && e.isComposing)) {
+        autoResizeTextarea(summaryInput, 36);
+      }
       pushMetaHistory();
     });
   }
