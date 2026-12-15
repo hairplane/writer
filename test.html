@@ -1,128 +1,82 @@
-<!-- - test.html (v1.2): 모바일 환경에서 mouse_edit.js(v1.12)에 더해 core.css(v1.02)를 추가 연결한 2-1단계 분리 검증 페이지 -->
+<!-- - test.html (v1.3): core.css(v1.02) 및 mouse_edit.js(v1.12)에 더해 현재 리포지토리의 style.css(v7.12)와 동일한 컨테이너·고정 헤더·입력창 클래스 구조를 연결한 2-2단계 분리 검증 페이지 -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>모바일 입력 분리 테스트</title>
-  <!-- 2-1단계 검증: core.css 추가 연결 -->
+  <!-- 2-1단계 검증 완료: core.css -->
   <link rel="stylesheet" href="core.css">
+  <!-- 2-2단계 검증 대상: 현재 GitHub에 반영된 style.css(v7.12) 연결 -->
+  <link rel="stylesheet" href="style.css?v=7.12">
   <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      line-height: 1.5;
-      word-break: keep-all;
-    }
-    .wrap {
-      max-width: 640px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 14px;
-    }
-    .header h1 {
-      margin: 0;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-    .version-tag {
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: #2563eb;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      border-radius: 4px;
-      padding: 1px 6px;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 12px 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    label {
-      font-size: 0.85rem;
+    .test-label {
+      font-size: 0.82rem;
       font-weight: 700;
       color: #334155;
     }
-    input[type="text"], textarea {
-      width: 100%;
-      padding: 10px 12px;
-      font-size: 16px;
-      font-family: inherit;
-      color: #0f172a;
-      background: #ffffff;
-      border: 1px solid #94a3b8;
-      border-radius: 6px;
-      outline: none;
-    }
-    input[type="text"]:focus, textarea:focus {
-      border-color: #2563eb;
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
-    }
-    .guide {
-      font-size: 0.8rem;
+    .test-guide {
+      font-size: 0.78rem;
       color: #475569;
       margin: 0;
+      line-height: 1.45;
+      word-break: keep-all;
+    }
+    .test-input {
+      width: 100%;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      color: #1e293b;
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .test-input:focus {
+      border-color: var(--primary);
     }
     @media (max-width: 600px) {
-      body {
-        padding: 10px;
-      }
-      .card {
-        padding: 10px 12px;
+      .test-guide {
+        font-size: 0.76rem;
       }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="header">
-      <h1>🧪 모바일 입력 분리 테스트</h1>
-      <span class="version-tag">v1.2</span>
-    </div>
+  <div class="container">
+    <header class="mac-window-header">
+      <div class="header-top-row">
+        <div class="header-title-wrap">
+          <h1>🧪 모바일 입력 분리 테스트</h1>
+          <span class="version-tag">v1.3</span>
+        </div>
+      </div>
+    </header>
 
-    <div class="card">
-      <p class="guide">
-        <strong>mouse_edit.js (v1.12)</strong>에 더해 <strong>core.css (v1.02)</strong>만 추가 연결한 상태입니다.<br>
+    <div class="editor-section">
+      <p class="test-guide">
+        <strong>mouse_edit.js (v1.12) + core.css + style.css (v7.12)</strong>만 연결하고, 실제 앱과 동일한 <code>.container</code> · <code>sticky 헤더</code> · <code>.flat-textarea</code> 구조를 적용한 상태입니다.<br>
         1) 새로고침 직후 <strong>1번 칸을 한 번만 탭</strong>했을 때 가상 키보드가 바로 뜨는지,<br>
         2) 1번 칸에서 <strong>한글 입력</strong>이 즉시 되는지,<br>
         3) 이미 커서가 있는 상태에서 <strong>2탭(단어)·3탭(단락) 선택</strong>이 작동하는지 확인해 주세요.
       </p>
     </div>
 
-    <div class="card">
-      <label for="testInput1">1번 칸 (단일 한 줄 input)</label>
-      <input type="text" id="testInput1" placeholder="여기를 한 번만 탭해서 한글을 입력해 보세요">
+    <div class="editor-section">
+      <label class="test-label" for="testInput1">1번 칸 (단일 한 줄 input)</label>
+      <input type="text" id="testInput1" class="test-input" placeholder="여기를 한 번만 탭해서 한글을 입력해 보세요">
     </div>
 
-    <div class="card">
-      <label for="testTextarea1">2번 칸 (여러 줄 textarea)</label>
-      <textarea id="testTextarea1" rows="4" placeholder="1번 칸에서 옮겨온 뒤 한글을 입력해 보세요"></textarea>
+    <div class="editor-section">
+      <label class="test-label" for="testTextarea1">2번 칸 (여러 줄 flat-textarea)</label>
+      <textarea id="testTextarea1" class="flat-textarea" rows="4" placeholder="1번 칸에서 옮겨온 뒤 한글을 입력해 보세요"></textarea>
     </div>
 
-    <div class="card">
-      <label for="testTextarea2">3번 칸 (여러 줄 textarea)</label>
-      <textarea id="testTextarea2" rows="4" placeholder="추가 비교용 입력창입니다"></textarea>
+    <div class="editor-section">
+      <label class="test-label" for="testTextarea2">3번 칸 (여러 줄 flat-textarea)</label>
+      <textarea id="testTextarea2" class="flat-textarea" rows="4" placeholder="추가 비교용 입력창입니다"></textarea>
     </div>
   </div>
 
