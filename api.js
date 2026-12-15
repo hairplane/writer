@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v1.11): app.js 초기화 호출에 대응하는 initApiKeyManager() 추가(#apiActionBtn 클릭·#apiKeyInput 입력 이벤트 바인딩 및 초기 키 상태 자동 동기화)
-[BOM] index(v7.08) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.07) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.10)
+- api.js (v1.12): 모바일 첫 탭 가상 키보드 지연 및 첫 입력창 한글 IME 방해 해결(#apiKeyInput 값 주입·비활성화 대신 숨김 처리 및 모델 목록 지연 조회 적용)
+[BOM] index(v7.13) / core.js(v1.02) / sheet.js(임시차단) / api.js(v1.12) / app.js(v7.12) / core.css(v1.02) / style.css(v7.13) / mouse_edit.js(v1.12)
 ========================================================================== */
 
-window._V_API = "v1.11";
+window._V_API = "v1.12";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
@@ -27,6 +27,7 @@ function initApiKeyManager() {
   const input = $('apiKeyInput');
   if (input && !input.dataset.bound) {
     input.dataset.bound = "1";
+    input.setAttribute("autocomplete", "off");
     input.addEventListener('input', checkKeyInputState);
   }
 
@@ -34,6 +35,28 @@ function initApiKeyManager() {
   if (btn && !btn.dataset.bound) {
     btn.dataset.bound = "1";
     btn.addEventListener('click', handleApiActionClick);
+  }
+
+  // API 키 설정 창을 실제로 열 때만 모델 목록을 지연 조회(Lazy Load)
+  const triggerLazyLoad = function() {
+    setTimeout(function() {
+      const bodyEl = $('body_api');
+      if (bodyEl && bodyEl.style.display !== 'none' && getStoredApiKey() && cachedAvailableModels.length === 0) {
+        fetchAvailableGeminiModels(false);
+      }
+    }, 50);
+  };
+
+  const hdrApi = $('hdr_api');
+  if (hdrApi && !hdrApi.dataset.lazyBound) {
+    hdrApi.dataset.lazyBound = "1";
+    hdrApi.addEventListener('click', triggerLazyLoad);
+  }
+
+  const dotApi = $('dot_api');
+  if (dotApi && !dotApi.dataset.lazyBound) {
+    dotApi.dataset.lazyBound = "1";
+    dotApi.addEventListener('click', triggerLazyLoad);
   }
 
   checkApiKeyStatus();
@@ -272,7 +295,7 @@ async function fetchAvailableGeminiModels(showFeedback) {
   }
 }
 
-// 1. API 키 설정 상태 UI 동기화
+// 1. API 키 설정 상태 UI 동기화 (비밀번호 입력창 값 강제 주입 및 disabled 속성 제거)
 function checkApiKeyStatus() {
   bindApiModelEvents();
 
@@ -283,14 +306,37 @@ function checkApiKeyStatus() {
   const modelRow = $('apiModelRow');
   if (!badge || !input || !btn) return;
 
+  // 비밀번호 input 대신 표시할 읽기 전용 안내 라벨 확보
+  let savedMask = $('apiKeySavedMask');
+  if (!savedMask && input.parentNode) {
+    savedMask = document.createElement("span");
+    savedMask.id = "apiKeySavedMask";
+    savedMask.style.flex = "1";
+    savedMask.style.fontSize = "0.78rem";
+    savedMask.style.color = "#475569";
+    savedMask.style.background = "#f8fafc";
+    savedMask.style.border = "1px solid #cbd5e1";
+    savedMask.style.borderRadius = "4px";
+    savedMask.style.padding = "4px 8px";
+    savedMask.style.display = "none";
+    savedMask.style.alignItems = "center";
+    savedMask.innerText = "••••••••••••••••••••";
+    input.parentNode.insertBefore(savedMask, input);
+  }
+
   if (savedKey) {
     badge.innerText = "🔒 API 키 설정 완료";
     badge.style.color = "#15803d";
     badge.style.background = "#dcfce7";
     badge.style.borderColor = "#86efac";
 
-    input.value = "••••••••••••••••••••";
-    input.disabled = true;
+    // 모바일 크롬 비밀번호 Autofill/IME 간섭 방지를 위해 input 값을 비우고 숨김 처리
+    input.value = "";
+    input.disabled = false;
+    input.style.display = "none";
+    if (savedMask) {
+      savedMask.style.display = "flex";
+    }
 
     btn.innerText = "키 삭제";
     btn.className = "api-save-btn api-del-btn";
@@ -299,7 +345,12 @@ function checkApiKeyStatus() {
 
     if (modelRow) {
       modelRow.style.display = "flex";
+      // 초기 로드 시 네트워크 요청 없이 저장된 모델 1개만 먼저 표시 (창 열 때 지연 조회)
       if (cachedAvailableModels.length === 0) {
+        renderGeminiModelOptions();
+      }
+      const bodyEl = $('body_api');
+      if (bodyEl && bodyEl.style.display !== 'none' && cachedAvailableModels.length === 0) {
         fetchAvailableGeminiModels(false);
       }
     }
@@ -309,10 +360,12 @@ function checkApiKeyStatus() {
     badge.style.background = "#fef3c7";
     badge.style.borderColor = "#fde68a";
 
-    input.disabled = false;
-    if (input.value === "••••••••••••••••••••") {
-      input.value = "";
+    if (savedMask) {
+      savedMask.style.display = "none";
     }
+    input.style.display = "";
+    input.disabled = false;
+    input.value = "";
 
     if (modelRow) {
       modelRow.style.display = "none";
