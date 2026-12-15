@@ -1,4 +1,4 @@
-<!-- - test.html (v1.0): 모바일 1탭 가상 키보드 팝업 및 첫 입력창 한글 IME 조합 분리 검증용 순수 HTML 테스트 페이지 생성 -->
+<!-- - test.html (v1.1): 모바일 환경에서 mouse_edit.js(v1.12) 단독 연결 시 1탭 가상 키보드 팝업·첫 칸 한글 IME 입력·2·3탭 선택 정상 동작 분리 검증 -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -96,14 +96,15 @@
   <div class="wrap">
     <div class="header">
       <h1>🧪 모바일 입력 분리 테스트</h1>
-      <span class="version-tag">v1.0</span>
+      <span class="version-tag">v1.1</span>
     </div>
 
     <div class="card">
       <p class="guide">
-        자바스크립트와 외부 CSS가 전혀 없는 순수 입력창입니다.<br>
+        외부 CSS 없이 <strong>mouse_edit.js (v1.12)</strong>만 단독 연결한 상태입니다.<br>
         1) 새로고침 직후 <strong>1번 칸을 한 번만 탭</strong>했을 때 가상 키보드가 바로 뜨는지,<br>
-        2) 1번 칸에서 <strong>한글 입력</strong>이 즉시 되는지 확인해 주세요.
+        2) 1번 칸에서 <strong>한글 입력</strong>이 즉시 되는지,<br>
+        3) 이미 커서가 있는 상태에서 <strong>2탭(단어)·3탭(단락) 선택</strong>이 작동하는지 확인해 주세요.
       </p>
     </div>
 
@@ -122,5 +123,8 @@
       <textarea id="testTextarea2" rows="4" placeholder="추가 비교용 입력창입니다"></textarea>
     </div>
   </div>
+
+  <!-- 1단계 검증: mouse_edit.js 단독 연결 -->
+  <script src="mouse_edit.js?v=1.12"></script>
 </body>
 </html>
