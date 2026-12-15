@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.11): window.resize 시 현재 포커스된 입력창의 높이 리셋을 제외하여 모바일 가상 키보드 팝업 및 첫 창 한글 IME 세션 보호
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.11) / core.css(v1.02) / style.css(v7.12) / mouse_edit.js(v1.12)
+- app.js (v7.12): 문서 스크롤 전환(style.css v7.13)에 맞춘 집중 모드 해제 상단 복귀(window.scrollTo) 및 모바일 한글 조합(insertCompositionText) 높이 리셋 보류 보강
+[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.12) / core.css(v1.02) / style.css(v7.13) / mouse_edit.js(v1.12)
 ========================================================================== */
 
-window._V_APP = "v7.11";
+window._V_APP = "v7.12";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -347,7 +347,7 @@ function buildEditorSections() {
     const bulletAttr = cfg.bullet ? 'onkeydown="handleBulletEnter(event, this)"' : '';
     const statHtml = cfg.stat ? '<span class="stat-info" id="stat_' + cfg.key + '">0자</span>' : '<span></span>';
 
-    body.innerHTML = '<textarea id="' + cfg.id + '" class="flat-textarea" style="min-height:' + cfg.minH + 'px; ' + bgStyle + '" ' + bulletAttr + ' oninput="handleFieldInput(\'' + cfg.key + '\')"></textarea>' +
+    body.innerHTML = '<textarea id="' + cfg.id + '" class="flat-textarea" style="min-height:' + cfg.minH + 'px; ' + bgStyle + '" ' + bulletAttr + ' oninput="handleFieldInput(\'' + cfg.key + '\', event)"></textarea>' +
       '<div class="editor-bottom-toolbar">' +
       statHtml +
       '<div class="restore-group">' +
@@ -398,20 +398,17 @@ function toggleAllSections() {
 
 // 특정 섹션을 고정 헤더 바로 아래(최상단)로 애니메이션 없이 즉시 배치
 function scrollSectionToTopInstant(key) {
-  const container = document.querySelector('.container');
   const sec = $('sec_' + key);
-  if (!container || !sec) return;
+  if (!sec) return;
 
   const header = document.querySelector('header.mac-window-header');
   const headerH = header ? header.offsetHeight : 0;
 
-  const containerRect = container.getBoundingClientRect();
   const secRect = sec.getBoundingClientRect();
+  const currentScrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
+  const targetScrollY = Math.max(0, secRect.top + currentScrollY - headerH - 4);
 
-  const secTopInContainer = (secRect.top - containerRect.top) + container.scrollTop;
-  const targetScrollTop = Math.max(0, secTopInContainer - headerH - 4);
-
-  container.scrollTop = targetScrollTop;
+  window.scrollTo(0, targetScrollY);
 }
 
 function toggleFocusView(key, manageHistory = true) {
@@ -492,7 +489,7 @@ function initFieldStates() {
   updateAllFieldToolbarButtons();
 }
 
-function handleFieldInput(key) {
+function handleFieldInput(key, e) {
   const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
   const el = $(cfg.id);
   if (!el) return;
@@ -505,7 +502,8 @@ function handleFieldInput(key) {
   }
 
   // 한글 IME 조합 중에는 textarea 높이 리셋(autoResizeTextarea)을 보류하여 모바일 조합 깨짐 방지
-  const composingNow = isImeComposing || Boolean(window.event && window.event.isComposing);
+  const ev = e || window.event;
+  const composingNow = isImeComposing || Boolean(ev && (ev.isComposing || ev.inputType === 'insertCompositionText'));
   if (!composingNow) {
     autoResizeTextarea(el, cfg.minH);
   }
@@ -1536,7 +1534,8 @@ document.addEventListener('DOMContentLoaded', function() {
   const summaryInput = $('postSummary');
   if (summaryInput) {
     summaryInput.addEventListener('input', function(e) {
-      if (!isImeComposing && !(e && e.isComposing)) {
+      const composingNow = isImeComposing || Boolean(e && (e.isComposing || e.inputType === 'insertCompositionText'));
+      if (!composingNow) {
         autoResizeTextarea(summaryInput, 36);
       }
       pushMetaHistory();
