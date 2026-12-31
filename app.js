@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v7.12): 문서 스크롤 전환(style.css v7.13)에 맞춘 집중 모드 해제 상단 복귀(window.scrollTo) 및 모바일 한글 조합(insertCompositionText) 높이 리셋 보류 보강
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.12) / core.css(v1.02) / style.css(v7.13) / mouse_edit.js(v1.12)
+- app.js (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v7.12 -> v8.00) 및 BOM 전체 v8.00 통일
+[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_APP = "v7.12";
+window._V_APP = "v8.00";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
