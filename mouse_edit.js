@@ -1,12 +1,12 @@
 /* ==========================================================================
-- mouse_edit.js (v1.12): 모바일 2·3탭 단어·단락 선택 기능을 유지하면서 스크롤·드래그(touchmove) 멀티탭 오인 차단 및 focusout 시 isComposing 안전 초기화 추가
-[BOM] index(v7.09) / core.js(v1.02) / sheet.js(v7.00) / api.js(v1.11) / app.js(v7.10) / core.css(v1.02) / style.css(v7.11) / mouse_edit.js(v1.12)
+- mouse_edit.js (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v1.12 -> v8.00) 및 BOM 전체 v8.00 통일
+[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
 ========================================================================== */
 
 (function (global) {
   "use strict";
 
-  window._V_MOUSE_EDIT = "v1.12";
+  window._V_MOUSE_EDIT = "v8.00";
 
   const MULTI_TAP_WINDOW_MS = 500;
   const TOUCH_GHOST_CLICK_GUARD_MS = 700;
@@ -807,7 +807,7 @@
   }
 
   const MouseEditEngine = {
-    version: "v1.12",
+    version: "v8.00",
     init: init,
     hideFloatingBar: hideFloatingBar,
     findWordRange: findWordRange,
