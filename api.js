@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v1.13): 초기 로드 시 모델 목록 자동 API 조회(fetchAvailableGeminiModels) 완전 중단 및 수동 새로고침(🔄) 전용화
-[BOM] index(v7.13) / core.js(v1.2) / sheet.js(임시차단) / api.js(v1.13) / app.js(v7.12) / core.css(v1.2) / style.css(v7.12) / mouse_edit.js(v1.12)
+- api.js (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v1.13 -> v8.00) 및 BOM 전체 v8.00 통일
+[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_API = "v1.13";
+window._V_API = "v8.00";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
