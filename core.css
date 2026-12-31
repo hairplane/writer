@@ -1,10 +1,10 @@
 /* ==========================================================================
-   [BOM] index(v3.5) / core.js(v1.1) / sheet.js(v1.1) / api.js(v1.1) / app.js(v1.4) / core.css(v1.2) / style.css(v1.7)
-   - core.css: 10개 창 소제목 줄 높이(28px) 및 레이아웃 뼈대 엔진 편입 (v1.1 -> v1.2)
-   ========================================================================== */
+- core.css (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v1.2 -> v8.00) 및 BOM 전체 v8.00 통일
+[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
+========================================================================== */
 
 :root {
-  --v-core-css: "v1.2";
+  --v-core-css: "v8.00";
 }
 
 /* 1. 박스 사이징 기본 초기화 */
@@ -121,7 +121,6 @@ body.mode-focus .post-list-rows { flex: 1; max-height: none; height: 100%; }
   flex-shrink: 0;
   overflow: hidden;
 }
-
 .section-header-left,
 .post-list-title-wrap,
 .api-header-left {
