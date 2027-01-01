@@ -1,5 +1,5 @@
-<!-- - index.html (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v7.13 -> v8.00), sheet.js 복원 및 전체 캐시 쿼리스트링(?v=8.00)·BOM v8.00 통일 -->
-<!-- [BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00) -->
+<!-- - index.html (v8.01): app.js(v8.01) 캐시 방지 쿼리스트링 동기화 및 버전 뱃지·BOM 최신화 -->
+<!-- [BOM] index.html(v8.01) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.01) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v8.00</span>
+          <span class="version-tag" title="모듈 로드 중...">v8.01</span>
           <!-- 클릭 시 펼쳐지는 실시간 8개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -246,7 +246,7 @@
   <!-- 3. Gemini AI API 통신 엔진 -->
   <script src="api.js?v=8.00"></script>
   <!-- 4. 집필 스튜디오 메인 애플리케이션 컨트롤러 -->
-  <script src="app.js?v=8.00"></script>
+  <script src="app.js?v=8.01"></script>
   <!-- 5. 범용 텍스트 편집 마우스·터치 엔진 -->
   <script src="mouse_edit.js?v=8.00"></script>
 </body>

@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v7.12 -> v8.00) 및 BOM 전체 v8.00 통일
-[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
+- app.js (v8.01): 초기 로드 시 'API 키 설정' 창 기본 닫힘(+) 상태 고정
+[BOM] index.html(v8.01) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.01) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_APP = "v8.00";
+window._V_APP = "v8.01";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 let isDirty = false;
@@ -1615,14 +1615,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 
-  // 초기 기본 접힘 상태: 예비 문단 보관(snippets)
+  // 초기 기본 접힘 상태: 예비 문단 보관(snippets), API 키 설정(api)
   executeToggleSection('snippets');
-
-  // 초기 기본 접힘 분기: API 키가 이미 설정되어 있으면 접힘, 미설정이면 열림 유지
-  const savedApiKey = $('apiKeyInput') ? $('apiKeyInput').value.trim() : '';
-  if (savedApiKey) {
-    executeToggleSection('api');
-  }
+  executeToggleSection('api');
 
   initFieldStates();
   initMetaHistory();
