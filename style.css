@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v7.12 -> v8.00) 및 BOM 전체 v8.00 통일
-[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
+- style.css (v8.01): 상단 '오타 표시' 토글 버튼 스타일·신호등 간격 축소·모바일 1줄 대응 및 창별 '저장' 버튼 여백 보강
+[BOM] index.html(v8.02) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.01) / mouse_edit.js(v8.00)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v8.00";
+  --v-style-css: "v8.01";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -252,11 +252,11 @@ header.mac-window-header {
 .header-toggle-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   padding: 5px 10px;
   background: #fafafa;
   border-radius: 0 0 6px 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .btn-toggle-all {
@@ -268,6 +268,8 @@ header.mac-window-header {
   padding: 2px 6px;
   border-radius: 3px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-toggle-all:hover {
@@ -278,13 +280,13 @@ header.mac-window-header {
 .traffic-group {
   display: flex;
   align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
 }
 
 .traffic-gap {
   display: inline-block;
-  width: 12px;
+  width: 5px;
   height: 15px;
   flex-shrink: 0;
 }
@@ -326,6 +328,58 @@ header.mac-window-header {
 .traffic-btn.is-closed {
   filter: none;
   opacity: 1;
+}
+
+/* 전역 '오타 표시' 토글 버튼 (우측 끝 배치, OFF도 선명한 일반 버튼 톤 유지) */
+.btn-spellcheck-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border-color);
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-spellcheck-toggle:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.btn-spellcheck-toggle .spellcheck-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid #94a3b8;
+  background: transparent;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-spellcheck-toggle.is-on {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.btn-spellcheck-toggle.is-on:hover {
+  background: #dcfce7;
+  border-color: #4ade80;
+}
+
+.btn-spellcheck-toggle.is-on .spellcheck-dot {
+  border-color: #16a34a;
+  background: #16a34a;
 }
 
 /* 3. 소제목 헤더 및 토글 버튼 (카드 내부 단정 스타일) */
@@ -859,13 +913,16 @@ header.mac-window-header {
   color: #ffffff;
   border: none;
   height: 20px;
-  padding: 0 7px;
+  min-width: 44px;
+  padding: 0 10px;
   border-radius: 3px;
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
@@ -1238,10 +1295,58 @@ textarea.flat-textarea:focus {
   .container {
     padding: 6px 6px 20px;
   }
+  .header-toggle-row {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .btn-toggle-all {
+    font-size: 0.68rem;
+    padding: 2px 5px;
+  }
+  .traffic-group {
+    gap: 4px;
+  }
+  .traffic-gap {
+    width: 3px;
+  }
+  .traffic-btn {
+    width: 13px;
+    height: 13px;
+  }
+  .btn-spellcheck-toggle {
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    gap: 3px;
+  }
+  .btn-meta-apply {
+    height: 22px;
+    min-width: 46px;
+    padding: 0 11px;
+  }
   .post-list-box, .meta-table-box, .api-box, .editor-section {
     padding: 5px 6px;
   }
   .mac-modal-card {
     max-width: 290px;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-toggle-row {
+    gap: 4px;
+    padding: 5px 5px;
+  }
+  .traffic-group {
+    gap: 3px;
+  }
+  .traffic-gap {
+    width: 2px;
+  }
+  .traffic-btn {
+    width: 12px;
+    height: 12px;
+  }
+  .btn-spellcheck-toggle {
+    padding: 2px 5px;
   }
 }

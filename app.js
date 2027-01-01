@@ -1,11 +1,14 @@
 /* ==========================================================================
-- app.js (v8.01): 초기 로드 시 'API 키 설정' 창 기본 닫힘(+) 상태 고정
-[BOM] index.html(v8.01) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.01) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
+- app.js (v8.02): 전역 '오타 표시'(spellcheck) 토글·localStorage 상태 유지 추가 및 창별 '수정 내용 저장' 버튼 문구 '저장' 간소화
+[BOM] index.html(v8.02) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.01) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_APP = "v8.01";
+window._V_APP = "v8.02";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
+const SPELLCHECK_STORAGE_KEY = "WRITER_STUDIO_SPELLCHECK";
+const SECTION_SAVE_BTN_LABEL = "저장";
+let isSpellcheckEnabled = false;
 let isDirty = false;
 let currentPostId = null;
 let currentPostOrder = "";
@@ -47,6 +50,61 @@ function syncNewModeHighlight() {
   const metaBox = $('sec_meta');
   if (!metaBox) return;
   metaBox.classList.toggle('is-new-mode', isDraftPostId(currentPostId));
+}
+
+// 0-0. 전역 '오타 표시'(브라우저 기본 spellcheck) 토글 및 대상 입력창 일괄 반영
+function getSpellcheckTargetIds() {
+  const ids = ['essayTitleInput', 'postSummary'];
+  SECTION_CONFIGS.forEach(function(cfg) {
+    ids.push(cfg.id);
+  });
+  return ids;
+}
+
+function applySpellcheckState(enabled) {
+  isSpellcheckEnabled = Boolean(enabled);
+  const valStr = isSpellcheckEnabled ? 'true' : 'false';
+
+  getSpellcheckTargetIds().forEach(function(id) {
+    const el = $(id);
+    if (!el) return;
+    el.spellcheck = isSpellcheckEnabled;
+    el.setAttribute('spellcheck', valStr);
+  });
+
+  const btn = $('btn-toggle-spellcheck');
+  if (btn) {
+    btn.classList.toggle('is-on', isSpellcheckEnabled);
+    btn.setAttribute('aria-pressed', valStr);
+    btn.title = isSpellcheckEnabled
+      ? '오타 표시 켜짐 (클릭하여 브라우저 맞춤법 밑줄 끄기)'
+      : '오타 표시 꺼짐 (클릭하여 브라우저 맞춤법 밑줄 켜기)';
+  }
+}
+
+function initSpellcheckToggle() {
+  let saved = false;
+  try {
+    saved = localStorage.getItem(SPELLCHECK_STORAGE_KEY) === 'on';
+  } catch (e) {
+    saved = false;
+  }
+
+  applySpellcheckState(saved);
+
+  const btn = $('btn-toggle-spellcheck');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.onclick = function() {
+      const next = !isSpellcheckEnabled;
+      try {
+        localStorage.setItem(SPELLCHECK_STORAGE_KEY, next ? 'on' : 'off');
+      } catch (e) {
+        console.warn('[app.js] 오타 표시 상태 저장 실패:', e);
+      }
+      applySpellcheckState(next);
+    };
+  }
 }
 
 // 0. 실시간 8개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
@@ -307,7 +365,7 @@ function commitNewPostFromDraft(titleVal) {
   return builtObj;
 }
 
-// 1. 집필 섹션 동적 DOM 생성 (전 창 '수정 내용 저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치, Prompt 창에 '✨ AI 실행' 배치)
+// 1. 집필 섹션 동적 DOM 생성 (전 창 '저장' 버튼 배치, '추가 단락' 뒤 'API 키 설정' 배치, Prompt 창에 '✨ AI 실행' 배치)
 function buildEditorSections() {
   const container = $('editor-container');
   const apiBox = $('sec_api');
@@ -333,7 +391,7 @@ function buildEditorSections() {
     hdr.innerHTML = '<div class="section-header-left">' +
       '<button type="button" id="arrow_' + cfg.key + '" class="btn-section-toggle" onclick="toggleSection(\'' + cfg.key + '\')" title="열림/숨김">−</button>' +
       '<span class="section-title" id="title_' + cfg.key + '" onclick="toggleFocusView(\'' + cfg.key + '\')" title="클릭 시 단독 집중 모드">' + cfg.title + '</span>' +
-      '<button type="button" id="btn-save-field-' + cfg.key + '" class="btn-meta-apply" onclick="saveFieldChanges(\'' + cfg.key + '\')" title="수정된 내용을 목록 및 구글 시트에 즉시 반영" disabled>수정 내용 저장</button>' +
+      '<button type="button" id="btn-save-field-' + cfg.key + '" class="btn-meta-apply" onclick="saveFieldChanges(\'' + cfg.key + '\')" title="수정된 내용을 목록 및 구글 시트에 즉시 반영" disabled>' + SECTION_SAVE_BTN_LABEL + '</button>' +
       '</div>' +
       '<div style="display:flex; align-items:center; gap:4px;">' +
       rightButtons +
@@ -345,9 +403,10 @@ function buildEditorSections() {
 
     const bgStyle = cfg.isAi ? 'background-color: #f8fafc;' : '';
     const bulletAttr = cfg.bullet ? 'onkeydown="handleBulletEnter(event, this)"' : '';
+    const spellAttr = 'spellcheck="' + (isSpellcheckEnabled ? 'true' : 'false') + '"';
     const statHtml = cfg.stat ? '<span class="stat-info" id="stat_' + cfg.key + '">0자</span>' : '<span></span>';
 
-    body.innerHTML = '<textarea id="' + cfg.id + '" class="flat-textarea" style="min-height:' + cfg.minH + 'px; ' + bgStyle + '" ' + bulletAttr + ' oninput="handleFieldInput(\'' + cfg.key + '\', event)"></textarea>' +
+    body.innerHTML = '<textarea id="' + cfg.id + '" class="flat-textarea" style="min-height:' + cfg.minH + 'px; ' + bgStyle + '" ' + spellAttr + ' ' + bulletAttr + ' oninput="handleFieldInput(\'' + cfg.key + '\', event)"></textarea>' +
       '<div class="editor-bottom-toolbar">' +
       statHtml +
       '<div class="restore-group">' +
@@ -466,7 +525,7 @@ function updateFieldToolbarButtons(key) {
   if (undoBtn) undoBtn.disabled = !canUndo;
   if (restoreBtn) restoreBtn.disabled = !canRestore;
 
-  if (saveBtn && saveBtn.innerText === '수정 내용 저장') {
+  if (saveBtn && saveBtn.innerText === SECTION_SAVE_BTN_LABEL) {
     saveBtn.disabled = !canRestore;
   }
 }
@@ -548,7 +607,7 @@ function restoreSaved(key) {
   recomputeDirtyState();
 }
 
-// 1-1. 집필 창별 개별 '수정 내용 저장' 처리
+// 1-1. 집필 창별 개별 '저장' 처리
 function saveFieldChanges(key) {
   const cfg = SECTION_CONFIGS.find(function(c) { return c.key === key; });
   if (!cfg) return;
@@ -562,7 +621,7 @@ function saveFieldChanges(key) {
 
   if (currentPostId && !isDraftPostId(currentPostId) && fieldState[key] && el.value === fieldState[key].currentSaved) {
     if (btnSave) {
-      const origText = '수정 내용 저장';
+      const origText = SECTION_SAVE_BTN_LABEL;
       const origBg = btnSave.style.backgroundColor;
       btnSave.innerText = '수정 사항 없음';
       btnSave.style.backgroundColor = '#64748b';
@@ -609,7 +668,7 @@ function saveFieldChanges(key) {
   recomputeDirtyState();
 
   if (btnSave) {
-    const origText = '수정 내용 저장';
+    const origText = SECTION_SAVE_BTN_LABEL;
     const origBg = btnSave.style.backgroundColor;
     btnSave.innerText = '✓ 반영됨';
     btnSave.style.backgroundColor = '#16a34a';
@@ -856,7 +915,7 @@ function updateMetaToolbarButtons() {
   if (undoBtn) undoBtn.disabled = !canUndo;
   if (restoreBtn) restoreBtn.disabled = !canRestore;
 
-  if (applyBtn && applyBtn.innerText === '수정 내용 저장') {
+  if (applyBtn && applyBtn.innerText === SECTION_SAVE_BTN_LABEL) {
     applyBtn.disabled = !canRestore;
   }
 }
@@ -915,7 +974,7 @@ function toggleMetaHidden() {
   pushMetaHistory();
 }
 
-// 3. '수정 내용 저장' 버튼 (선택 글 정보): 목록 및 구글 시트에 즉시 반영
+// 3. '저장' 버튼 (선택 글 정보): 목록 및 구글 시트에 즉시 반영
 function applyMetaChanges() {
   const titleVal = $('essayTitleInput').value.trim();
   if (!titleVal) return showMacAlert('확인 필요', '글 제목을 입력해주세요.');
@@ -923,7 +982,7 @@ function applyMetaChanges() {
   if (currentPostId && !isDraftPostId(currentPostId) && metaSavedSnapshot && getMetaSnapshot() === metaSavedSnapshot) {
     const btnApply = $('btn-meta-apply');
     if (btnApply) {
-      const origText = '수정 내용 저장';
+      const origText = SECTION_SAVE_BTN_LABEL;
       const origBg = btnApply.style.backgroundColor;
       btnApply.innerText = '수정 사항 없음';
       btnApply.style.backgroundColor = '#64748b';
@@ -994,7 +1053,7 @@ function applyMetaChanges() {
 
   const btnApply = $('btn-meta-apply');
   if (btnApply) {
-    const origText = '수정 내용 저장';
+    const origText = SECTION_SAVE_BTN_LABEL;
     const origBg = btnApply.style.backgroundColor;
     btnApply.innerText = '✓ 반영됨';
     btnApply.style.backgroundColor = '#16a34a';
@@ -1396,6 +1455,7 @@ function copyContent(elementId, btn) {
 // 8. 앱 초기화 및 이벤트 바인딩
 document.addEventListener('DOMContentLoaded', function() {
   buildEditorSections();
+  initSpellcheckToggle();
 
   // 한글 IME 조합 상태 추적 및 조합 완료 직후 높이 일괄 반영
   document.addEventListener('compositionstart', function() {

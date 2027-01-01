@@ -1,5 +1,5 @@
-<!-- - index.html (v8.01): app.js(v8.01) 캐시 방지 쿼리스트링 동기화 및 버전 뱃지·BOM 최신화 -->
-<!-- [BOM] index.html(v8.01) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.01) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00) -->
+<!-- - index.html (v8.02): 상단 '오타 표시' 토글 버튼 추가, 제외 입력창 spellcheck="false" 고정, 헤더 '저장' 문구 간소화 및 캐시·BOM 최신화 -->
+<!-- [BOM] index.html(v8.02) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.01) / mouse_edit.js(v8.00) -->
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -11,7 +11,7 @@
   <!-- 1. 불변 시스템 레이아웃 엔진 라이브러리 -->
   <link rel="stylesheet" href="core.css?v=8.00">
   <!-- 2. 커스텀 테마, 색상, 디자인 스타일시트 (캐시 방지 쿼리스트링 적용) -->
-  <link rel="stylesheet" href="style.css?v=8.00">
+  <link rel="stylesheet" href="style.css?v=8.01">
 </head>
 <body>
   <div class="container">
@@ -21,7 +21,7 @@
         <div class="header-title-wrap">
           <h1>✍️ 글쓰기 스튜디오</h1>
           <!-- 버전 뱃지 (마우스 호버 시 툴팁 노출, 클릭 시 팝오버 토글) -->
-          <span class="version-tag" title="모듈 로드 중...">v8.01</span>
+          <span class="version-tag" title="모듈 로드 중...">v8.02</span>
           <!-- 클릭 시 펼쳐지는 실시간 8개 모듈 버전 명세서 카드 -->
           <div id="versionPopover" class="version-popover"></div>
         </div>
@@ -51,6 +51,8 @@
           <button type="button" id="dot_promptReq" class="traffic-btn tb-promptReq" title="Prompt (to AI) 토글"></button>
           <button type="button" id="dot_aiRefined" class="traffic-btn tb-aiRefined" title="AI 결과 토글"></button>
         </div>
+        <!-- 전역 오타 표시(브라우저 기본 spellcheck) 토글 버튼 -->
+        <button type="button" id="btn-toggle-spellcheck" class="btn-spellcheck-toggle" aria-pressed="false" title="오타 표시 꺼짐 (클릭하여 브라우저 맞춤법 밑줄 켜기)"><span class="spellcheck-dot" aria-hidden="true"></span><span>오타 표시</span></button>
       </div>
     </header>
 
@@ -101,11 +103,11 @@
     <!-- 2. 선택 글 정보(메타) 섹션 -->
     <div class="meta-table-box" id="sec_meta">
       <div class="meta-table-header" id="hdr_meta">
-        <!-- 좌측: 토글, 제목, 수정 내용 저장, 새글뱃지 -->
+        <!-- 좌측: 토글, 제목, 저장, 새글뱃지 -->
         <div class="section-header-left">
           <button type="button" id="arrow_meta" class="btn-section-toggle" title="열림/숨김">−</button>
           <span class="section-title" id="title_meta" title="클릭 시 단독 집중 모드">선택 글 정보</span>
-          <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정된 글 정보를 목록 및 구글 시트에 즉시 반영" disabled>수정 내용 저장</button>
+          <button type="button" id="btn-meta-apply" class="btn-meta-apply" title="수정된 글 정보를 목록 및 구글 시트에 즉시 반영" disabled>저장</button>
           <span class="badge-new-mode" id="badgeNewMode">새 글 작성 중</span>
         </div>
 
@@ -132,7 +134,7 @@
               <th class="meta-th-fixed">제목</th>
               <td colspan="5">
                 <div class="meta-title-row-wrap">
-                  <input type="text" id="essayTitleInput" placeholder="글 제목을 입력하세요">
+                  <input type="text" id="essayTitleInput" placeholder="글 제목을 입력하세요" spellcheck="false">
                   <div class="meta-title-icons">
                     <button type="button" id="btnMetaStar" class="btn-filter-icon" title="중요 토글">☆</button>
                     <button type="button" id="btnMetaHidden" class="btn-filter-icon" title="숨김 토글">👓</button>
@@ -154,12 +156,12 @@
               </td>
               <th>분류1</th>
               <td>
-                <input type="text" id="postCategory1Select" list="category1Datalist" class="select-filter-compact meta-select" value="미분류" placeholder="미분류" autocomplete="off">
+                <input type="text" id="postCategory1Select" list="category1Datalist" class="select-filter-compact meta-select" value="미분류" placeholder="미분류" autocomplete="off" spellcheck="false">
                 <datalist id="category1Datalist"></datalist>
               </td>
               <th>분류2</th>
               <td>
-                <input type="text" id="postCategory2Select" list="category2Datalist" class="select-filter-compact meta-select" value="미분류" placeholder="미분류" autocomplete="off">
+                <input type="text" id="postCategory2Select" list="category2Datalist" class="select-filter-compact meta-select" value="미분류" placeholder="미분류" autocomplete="off" spellcheck="false">
                 <datalist id="category2Datalist"></datalist>
               </td>
             </tr>
@@ -167,17 +169,17 @@
             <!-- 3행: 시작, 완료, 경과 3분할 -->
             <tr class="meta-row-trio">
               <th>시작</th>
-              <td><input type="text" id="postStartDate" placeholder="YYYYMMDD"></td>
+              <td><input type="text" id="postStartDate" placeholder="YYYYMMDD" spellcheck="false"></td>
               <th>완료</th>
-              <td><input type="text" id="postEndDate" placeholder="YYYYMMDD"></td>
+              <td><input type="text" id="postEndDate" placeholder="YYYYMMDD" spellcheck="false"></td>
               <th>경과</th>
-              <td><input type="text" id="postElapsedDays" placeholder="-" readonly style="color: #64748b; font-weight: 600; text-align: center;"></td>
+              <td><input type="text" id="postElapsedDays" placeholder="-" readonly spellcheck="false" style="color: #64748b; font-weight: 600; text-align: center;"></td>
             </tr>
 
             <!-- 4행: 요약 -->
             <tr>
               <th>요약</th>
-              <td colspan="5"><textarea id="postSummary" rows="2" placeholder="글의 핵심 요약을 기록하세요"></textarea></td>
+              <td colspan="5"><textarea id="postSummary" rows="2" placeholder="글의 핵심 요약을 기록하세요" spellcheck="false"></textarea></td>
             </tr>
           </tbody>
         </table>
@@ -204,7 +206,7 @@
       </div>
       <div class="api-content-wrap" id="body_api">
         <div class="api-row">
-          <input type="password" id="apiKeyInput" placeholder="Google Gemini API Key 입력">
+          <input type="password" id="apiKeyInput" placeholder="Google Gemini API Key 입력" spellcheck="false">
           <button type="button" id="apiActionBtn" class="api-save-btn">🔑 키 발급받기</button>
         </div>
         <div class="api-row" id="apiModelRow" style="margin-top: 5px; display: none;">
@@ -246,7 +248,7 @@
   <!-- 3. Gemini AI API 통신 엔진 -->
   <script src="api.js?v=8.00"></script>
   <!-- 4. 집필 스튜디오 메인 애플리케이션 컨트롤러 -->
-  <script src="app.js?v=8.01"></script>
+  <script src="app.js?v=8.02"></script>
   <!-- 5. 범용 텍스트 편집 마우스·터치 엔진 -->
   <script src="mouse_edit.js?v=8.00"></script>
 </body>
