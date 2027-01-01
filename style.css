@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v8.01): 상단 '오타 표시' 토글 버튼 스타일·신호등 간격 축소·모바일 1줄 대응 및 창별 '저장' 버튼 여백 보강
-[BOM] index.html(v8.02) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.01) / mouse_edit.js(v8.00)
+- style.css (v8.02): .traffic-gap 12px 복원 및 '오타 표시' 버튼 보라/인디고 ON 색상·커스텀 네모 체크박스 적용
+[BOM] index.html(v8.03) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.02) / mouse_edit.js(v8.00)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v8.01";
+  --v-style-css: "v8.02";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -286,7 +286,7 @@ header.mac-window-header {
 
 .traffic-gap {
   display: inline-block;
-  width: 5px;
+  width: 12px;
   height: 15px;
   flex-shrink: 0;
 }
@@ -355,31 +355,45 @@ header.mac-window-header {
   border-color: #94a3b8;
 }
 
-.btn-spellcheck-toggle .spellcheck-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+.btn-spellcheck-toggle .spellcheck-box {
+  position: relative;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
   border: 1.5px solid #94a3b8;
-  background: transparent;
+  background: #ffffff;
   box-sizing: border-box;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-spellcheck-toggle.is-on {
-  background: #f0fdf4;
-  border-color: #86efac;
-  color: #15803d;
+  background: #f5f3ff;
+  border-color: #c4b5fd;
+  color: #6d28d9;
 }
 
 .btn-spellcheck-toggle.is-on:hover {
-  background: #dcfce7;
-  border-color: #4ade80;
+  background: #ede9fe;
+  border-color: #a78bfa;
 }
 
-.btn-spellcheck-toggle.is-on .spellcheck-dot {
-  border-color: #16a34a;
-  background: #16a34a;
+.btn-spellcheck-toggle.is-on .spellcheck-box {
+  border-color: #6d28d9;
+  background: #6d28d9;
+}
+
+.btn-spellcheck-toggle.is-on .spellcheck-box::after {
+  content: "";
+  width: 3px;
+  height: 6px;
+  border: solid #ffffff;
+  border-width: 0 1.6px 1.6px 0;
+  transform: translateY(-0.5px) rotate(45deg);
+  box-sizing: border-box;
 }
 
 /* 3. 소제목 헤더 및 토글 버튼 (카드 내부 단정 스타일) */
@@ -1306,9 +1320,6 @@ textarea.flat-textarea:focus {
   .traffic-group {
     gap: 4px;
   }
-  .traffic-gap {
-    width: 3px;
-  }
   .traffic-btn {
     width: 13px;
     height: 13px;
@@ -1317,6 +1328,10 @@ textarea.flat-textarea:focus {
     font-size: 0.68rem;
     padding: 2px 6px;
     gap: 3px;
+  }
+  .btn-spellcheck-toggle .spellcheck-box {
+    width: 10px;
+    height: 10px;
   }
   .btn-meta-apply {
     height: 22px;
@@ -1338,9 +1353,6 @@ textarea.flat-textarea:focus {
   }
   .traffic-group {
     gap: 3px;
-  }
-  .traffic-gap {
-    width: 2px;
   }
   .traffic-btn {
     width: 12px;
