@@ -1,10 +1,10 @@
 /* ==========================================================================
-- style.css (v8.02): .traffic-gap 12px 복원 및 '오타 표시' 버튼 보라/인디고 ON 색상·커스텀 네모 체크박스 적용
-[BOM] index.html(v8.03) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.02) / mouse_edit.js(v8.00)
+- style.css (v8.03): '오타 표시' 버튼 ON 색상을 보라 계열에서 하늘색 톤(#e0f2fe/#7dd3fc/#0284c7)으로 변경
+[BOM] index.html(v8.04) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.03) / mouse_edit.js(v8.00)
 ========================================================================== */
 
 :root {
-  --v-style-css: "v8.02";
+  --v-style-css: "v8.03";
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --bg-color: #eef2f6;
@@ -371,19 +371,19 @@ header.mac-window-header {
 }
 
 .btn-spellcheck-toggle.is-on {
-  background: #f5f3ff;
-  border-color: #c4b5fd;
-  color: #6d28d9;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
 }
 
 .btn-spellcheck-toggle.is-on:hover {
-  background: #ede9fe;
-  border-color: #a78bfa;
+  background: #bae6fd;
+  border-color: #38bdf8;
 }
 
 .btn-spellcheck-toggle.is-on .spellcheck-box {
-  border-color: #6d28d9;
-  background: #6d28d9;
+  border-color: #0284c7;
+  background: #0284c7;
 }
 
 .btn-spellcheck-toggle.is-on .spellcheck-box::after {
