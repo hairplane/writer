@@ -1,9 +1,9 @@
 /* ==========================================================================
-- api.js (v8.00): 전 모듈 v8.00 메이저 버전 일괄 승격 (v1.13 -> v8.00) 및 BOM 전체 v8.00 통일
-[BOM] index(v8.00) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.00) / core.css(v8.00) / style.css(v8.00) / mouse_edit.js(v8.00)
+- api.js (v8.01): callGeminiGenerateContent options 지원 및 공용 모델 폴백 호출 헬퍼(runGeminiRequest) 추가
+[BOM] index.html(v8.05) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.01) / spellcheck.js(v1.00) / app.js(v8.03) / core.css(v8.00) / style.css(v8.04) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_API = "v8.00";
+window._V_API = "v8.01";
 
 const API_KEY_STORAGE_KEY = "WRITER_STUDIO_GEMINI_API_KEY";
 const API_MODEL_STORAGE_KEY = "WRITER_STUDIO_GEMINI_MODEL";
@@ -411,23 +411,33 @@ function handleApiActionClick() {
   showMacAlert("저장 완료", "개인 Gemini API 키가 안전하게 저장되었습니다.");
 }
 
-// 4-0. 단일 모델 호출 내부 헬퍼
-async function callGeminiGenerateContent(apiKey, modelId, userMessage) {
+// 4-0. 단일 모델 호출 내부 헬퍼 (커스텀 systemInstruction·generationConfig 지원)
+async function callGeminiGenerateContent(apiKey, modelId, userMessage, options) {
+  const opts = options || {};
+  const sysInst = opts.systemInstruction !== undefined ? opts.systemInstruction : AI_SYSTEM_INSTRUCTION;
+
+  const payload = {
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: userMessage }]
+      }
+    ]
+  };
+  if (sysInst) {
+    payload.systemInstruction = {
+      parts: [{ text: sysInst }]
+    };
+  }
+  if (opts.generationConfig && typeof opts.generationConfig === "object") {
+    payload.generationConfig = opts.generationConfig;
+  }
+
   const endpoint = "https://" + GEMINI_API_HOST + "/v1beta/models/" + encodeURIComponent(modelId) + ":generateContent?key=" + encodeURIComponent(apiKey);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: AI_SYSTEM_INSTRUCTION }]
-      },
-      contents: [
-        {
-          role: "user",
-          parts: [{ text: userMessage }]
-        }
-      ]
-    })
+    body: JSON.stringify(payload)
   });
 
   const data = await response.json();
@@ -438,21 +448,97 @@ async function callGeminiGenerateContent(apiKey, modelId, userMessage) {
     throw err;
   }
 
-  const resultText = data &&
+  const parts = data &&
     data.candidates &&
     data.candidates[0] &&
     data.candidates[0].content &&
-    data.candidates[0].content.parts &&
-    data.candidates[0].content.parts[0] &&
-    data.candidates[0].content.parts[0].text
-    ? data.candidates[0].content.parts[0].text.trim()
-    : "";
+    Array.isArray(data.candidates[0].content.parts)
+    ? data.candidates[0].content.parts
+    : [];
+
+  const resultText = parts
+    .map(function(p) { return (p && typeof p.text === "string") ? p.text : ""; })
+    .join("")
+    .trim();
 
   if (!resultText) {
     throw new Error("AI 응답에서 텍스트를 추출하지 못했습니다.");
   }
 
   return resultText;
+}
+
+// 4-0-1. 공용 Gemini 요청 실행기 (선택 모델 호출 → JSON 모드 미지원 시 완화 재시도 → 무료/폴백 자동 전환)
+async function runGeminiRequest(userMessage, options) {
+  const apiKey = getStoredApiKey();
+  if (!apiKey) {
+    throw new Error("먼저 'API 키 설정' 창에서 개인 Gemini API 키를 저장해주세요.");
+  }
+
+  const activeModel = getSelectedGeminiModel();
+  const opts = options || {};
+
+  const invokeWithJsonFallback = async function(modelId) {
+    try {
+      return await callGeminiGenerateContent(apiKey, modelId, userMessage, opts);
+    } catch (err) {
+      const hasJsonMime = Boolean(opts.generationConfig && opts.generationConfig.responseMimeType);
+      if (hasJsonMime && err.status === 400 && /json|responseMimeType|mime/i.test(String(err.message || ""))) {
+        const relaxedGenConfig = Object.assign({}, opts.generationConfig);
+        delete relaxedGenConfig.responseMimeType;
+        const relaxedOpts = Object.assign({}, opts, { generationConfig: relaxedGenConfig });
+        return await callGeminiGenerateContent(apiKey, modelId, userMessage, relaxedOpts);
+      }
+      throw err;
+    }
+  };
+
+  try {
+    const resultText = await invokeWithJsonFallback(activeModel);
+    // 호출 성공 시 해당 모델을 '무료 권장 / 사용 가능' 그룹으로 자동 학습
+    recordModelTierResult(activeModel, "free");
+    return resultText;
+  } catch (firstErr) {
+    const msg = String(firstErr.message || "");
+    const isQuotaOrPaid = firstErr.status === 429 ||
+      firstErr.status === 403 ||
+      /quota|limit|exceeded|billing|permission/i.test(msg);
+
+    if (isQuotaOrPaid) {
+      // 무료 등급 할당량 제한 오류 시 '유료 전용 / 무료 제한' 그룹으로 자동 학습
+      recordModelTierResult(activeModel, "paid");
+    }
+
+    const canFallback = isQuotaOrPaid ||
+      firstErr.status === 404 ||
+      firstErr.status === 400 ||
+      /not found|no longer available|deprecated|not supported/i.test(msg);
+
+    if (!canFallback) throw firstErr;
+
+    // 사용 가능한 무료 권장 / flash-lite 모델로 자동 전환 재시도
+    const models = cachedAvailableModels.length > 0
+      ? cachedAvailableModels
+      : await fetchAvailableGeminiModels(false);
+    const fallbackModel = pickBestFallbackModel(models, activeModel);
+    if (!fallbackModel || fallbackModel === activeModel) throw firstErr;
+
+    const resultText = await invokeWithJsonFallback(fallbackModel);
+    recordModelTierResult(fallbackModel, "free");
+    setSelectedGeminiModel(fallbackModel);
+
+    const badge = $('apiStatusBadge');
+    if (badge) {
+      badge.innerText = "🔄 " + fallbackModel + " 자동 전환됨";
+      setTimeout(function() {
+        if (getStoredApiKey()) {
+          badge.innerText = "🔒 API 키 설정 완료";
+        }
+      }, 3500);
+    }
+
+    return resultText;
+  }
 }
 
 // 4. Gemini AI 실행 요청 (6개 참고 자료 + Prompt 지시 + 실행 결과 자동 학습 및 폴백)
@@ -500,52 +586,7 @@ async function requestAiRefine() {
   }
 
   try {
-    let activeModel = getSelectedGeminiModel();
-    let resultText = "";
-
-    try {
-      resultText = await callGeminiGenerateContent(apiKey, activeModel, userMessage);
-      // 호출 성공 시 해당 모델을 '무료 권장 / 사용 가능' 그룹으로 자동 학습
-      recordModelTierResult(activeModel, "free");
-    } catch (firstErr) {
-      const msg = String(firstErr.message || "");
-      const isQuotaOrPaid = firstErr.status === 429 ||
-        firstErr.status === 403 ||
-        /quota|limit|exceeded|billing|permission/i.test(msg);
-
-      if (isQuotaOrPaid) {
-        // 무료 등급 할당량 제한 오류 시 '유료 전용 / 무료 제한' 그룹으로 자동 학습
-        recordModelTierResult(activeModel, "paid");
-      }
-
-      const canFallback = isQuotaOrPaid ||
-        firstErr.status === 404 ||
-        firstErr.status === 400 ||
-        /not found|no longer available|deprecated|not supported/i.test(msg);
-
-      if (!canFallback) throw firstErr;
-
-      // 사용 가능한 무료 권장 / flash-lite 모델로 자동 전환 재시도
-      const models = cachedAvailableModels.length > 0
-        ? cachedAvailableModels
-        : await fetchAvailableGeminiModels(false);
-      const fallbackModel = pickBestFallbackModel(models, activeModel);
-      if (!fallbackModel || fallbackModel === activeModel) throw firstErr;
-
-      resultText = await callGeminiGenerateContent(apiKey, fallbackModel, userMessage);
-      recordModelTierResult(fallbackModel, "free");
-      setSelectedGeminiModel(fallbackModel);
-
-      const badge = $('apiStatusBadge');
-      if (badge) {
-        badge.innerText = "🔄 " + fallbackModel + " 자동 전환됨";
-        setTimeout(function() {
-          if (getStoredApiKey()) {
-            badge.innerText = "🔒 API 키 설정 완료";
-          }
-        }, 3500);
-      }
-    }
+    const resultText = await runGeminiRequest(userMessage);
 
     // 'AI 결과' 창이 닫혀 있었다면 자동으로 펼침
     const aiBody = $('body_aiRefined');

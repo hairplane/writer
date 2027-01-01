@@ -1,9 +1,9 @@
 /* ==========================================================================
-- app.js (v8.02): 전역 '오타 표시'(spellcheck) 토글·localStorage 상태 유지 추가 및 창별 '수정 내용 저장' 버튼 문구 '저장' 간소화
-[BOM] index.html(v8.02) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.00) / app.js(v8.02) / core.css(v8.00) / style.css(v8.01) / mouse_edit.js(v8.00)
+- app.js (v8.03): 완성 본문·추가 단락 헤더 [✨ 맞춤법] 버튼 배치, BOM 9개 모듈 반영 및 글 전환·취소 시 검사 모드 연동
+[BOM] index.html(v8.05) / core.js(v8.00) / sheet.js(v8.00) / api.js(v8.01) / spellcheck.js(v1.00) / app.js(v8.03) / core.css(v8.00) / style.css(v8.04) / mouse_edit.js(v8.00)
 ========================================================================== */
 
-window._V_APP = "v8.02";
+window._V_APP = "v8.03";
 
 const STORAGE_KEY = "WRITER_STUDIO_DATA_V10";
 const SPELLCHECK_STORAGE_KEY = "WRITER_STUDIO_SPELLCHECK";
@@ -107,7 +107,7 @@ function initSpellcheckToggle() {
   }
 }
 
-// 0. 실시간 8개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
+// 0. 실시간 9개 모듈 버전 감지 (호버 툴팁 + 클릭 팝오버)
 function initBOMVersionDisplay() {
   const versionTag = document.querySelector('.version-tag');
   const popover = $('versionPopover');
@@ -117,6 +117,7 @@ function initBOMVersionDisplay() {
   const coreJsVer = window._V_CORE || '미적용';
   const sheetJsVer = window._V_SHEET || '미적용';
   const apiJsVer = window._V_API || '미적용';
+  const spellcheckJsVer = window._V_SPELLCHECK || '미적용';
   const appJsVer = window._V_APP || '미적용';
   const mouseEditJsVer = window._V_MOUSE_EDIT || '미적용';
 
@@ -127,8 +128,8 @@ function initBOMVersionDisplay() {
   const tooltipText = "[실시간 로드 BOM]\n" +
     "• HTML: " + htmlVer + "\n" +
     "• core.js: " + coreJsVer + " | sheet.js: " + sheetJsVer + "\n" +
-    "• api.js: " + apiJsVer + " | app.js: " + appJsVer + "\n" +
-    "• mouse_edit.js: " + mouseEditJsVer + "\n" +
+    "• api.js: " + apiJsVer + " | spellcheck.js: " + spellcheckJsVer + "\n" +
+    "• app.js: " + appJsVer + " | mouse_edit.js: " + mouseEditJsVer + "\n" +
     "• core.css: " + coreCssVer + " | style.css: " + styleCssVer;
 
   versionTag.title = tooltipText;
@@ -142,6 +143,7 @@ function initBOMVersionDisplay() {
       '<li><span class="bom-name">core.js</span><span class="bom-val">' + coreJsVer + '</span></li>' +
       '<li><span class="bom-name">sheet.js</span><span class="bom-val">' + sheetJsVer + '</span></li>' +
       '<li><span class="bom-name">api.js</span><span class="bom-val">' + apiJsVer + '</span></li>' +
+      '<li><span class="bom-name">spellcheck.js</span><span class="bom-val">' + spellcheckJsVer + '</span></li>' +
       '<li><span class="bom-name">app.js</span><span class="bom-val">' + appJsVer + '</span></li>' +
       '<li><span class="bom-name">core.css</span><span class="bom-val">' + coreCssVer + '</span></li>' +
       '<li><span class="bom-name">style.css</span><span class="bom-val">' + styleCssVer + '</span></li>' +
@@ -383,6 +385,9 @@ function buildEditorSections() {
     hdr.className = 'section-header-line';
 
     let rightButtons = '';
+    if (cfg.key === 'completed' || cfg.key === 'newDraft') {
+      rightButtons += '<button type="button" id="btn-spell-' + cfg.key + '" class="btn-spellcheck-ai" onclick="runAiSpellcheck(\'' + cfg.key + '\')" title="AI 맞춤법 검사">✨ 맞춤법</button>';
+    }
     if (cfg.key === 'promptReq') {
       rightButtons += '<button type="button" class="btn-ai-req" onclick="requestAiRefine()" title="Gemini AI 실행">✨ AI 실행</button>';
     }
@@ -578,6 +583,7 @@ function undoField(key) {
 
   const stack = fieldState[key].history;
   if (stack.length > 1) {
+    if (typeof closeSpellcheckMode === 'function') closeSpellcheckMode(key);
     stack.pop();
     el.value = stack[stack.length - 1];
     autoResizeTextarea(el, cfg.minH);
@@ -599,6 +605,7 @@ function restoreSaved(key) {
     return showMacAlert('안내', '이미 최근 저장된 상태와 동일합니다.');
   }
 
+  if (typeof closeSpellcheckMode === 'function') closeSpellcheckMode(key);
   fieldState[key].history.push(targetVal);
   el.value = targetVal;
   autoResizeTextarea(el, cfg.minH);
@@ -1125,6 +1132,7 @@ function enterNewPostMode() {
 }
 
 function startNewPostSetup() {
+  if (typeof closeAllSpellcheckModes === 'function') closeAllSpellcheckModes();
   const alreadyInDraft = isDraftPostId(currentPostId);
   if (!alreadyInDraft && currentPostId) {
     previousPostBackup = postListCache.find(function(p) { return (p.ID || p.id) === currentPostId; }) || null;
@@ -1212,6 +1220,7 @@ function startNewPostSetup() {
 
 // 5. 게시글 선택 및 로드
 function selectPost(post) {
+  if (typeof closeAllSpellcheckModes === 'function') closeAllSpellcheckModes();
   const targetId = post.ID || post.id || '';
   cleanupTemporaryDraftPosts(targetId);
 
@@ -1370,6 +1379,7 @@ function cancelCurrentWork() {
   if (!isDirty) return;
 
   confirmExitWithoutSaving(function() {
+    if (typeof closeAllSpellcheckModes === 'function') closeAllSpellcheckModes();
     if (isDraftPostId(currentPostId)) {
       cleanupTemporaryDraftPosts(currentPostId);
       const draftIdx = postListCache.findIndex(function(p) { return (p.ID || p.id) === currentPostId; });
